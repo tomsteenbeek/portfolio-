@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Dialog } from "@/components/ui/dialog";
 import { PrintButton } from "@/components/common/print-button";
 import { PartView } from "@/components/results/part-view";
+import { THEME_ICON, themeColor } from "@/components/results/visual";
 import { ThemeForm } from "@/components/results/theme-forms";
 
 /** Pagina per ontwikkelthema, met dezelfde opbouw als een strategische pijler. */
@@ -28,7 +29,8 @@ export default function ThemePage() {
           crumbs={[{ label: "Teamontwikkeling", href: "/teamontwikkeling" }, { label: t.name }]}
           actions={<><PrintButton /><Dialog trigger="Bewerken" triggerVariant="ghost" title={`${t.name} bewerken`}><ThemeForm t={t} /></Dialog></>} />
         <PartView part={`t:${t.id}`} ambition={t.ambition} objectives={d.ctx.objectives.filter((o) => o.theme_id === t.id)}
-          results={d.results} moves={d.moves} year={d.year} ctx={d.ctx} measurables={d.measurables} sources={d.refs} />
+          results={d.results} moves={d.moves} year={d.year} ctx={d.ctx} measurables={d.measurables} sources={d.refs}
+          color={themeColor(Math.max(0, d.ctx.themes.findIndex((x) => x.id === t.id)))} Icon={THEME_ICON[t.code]} />
       </>
     );
   }} />;
