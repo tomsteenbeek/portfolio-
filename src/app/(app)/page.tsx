@@ -1,123 +1,109 @@
 "use client";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowRight, Archive, BrainCircuit, Compass, GraduationCap, HandHelping, Handshake, HeartHandshake, Map, Megaphone, Server, ShieldCheck, UsersRound, Workflow, type LucideIcon } from "lucide-react";
 import { AsyncPage } from "@/components/async-page";
 import { db } from "@/lib/auth/current-user";
-import { currentQuarter, listResults, planContext, rollup, summarize, type ResultRow } from "@/server/queries/results";
+import { currentQuarter, listResults, planContext } from "@/server/queries/results";
 import { PrintButton } from "@/components/common/print-button";
 import { ResultCard } from "@/components/results/result-card";
-import { Achieved, ResultStatus } from "@/components/results/status";
-import { fmtDate } from "@/lib/format";
 
+const PILLAR_ICON: Record<number, LucideIcon> = { 1: Compass, 2: ShieldCheck, 3: Server, 4: BrainCircuit, 5: Archive, 6: HandHelping, 7: Map };
+const THEME_ICON: Record<string, LucideIcon> = { T1: GraduationCap, T2: Megaphone, T3: Handshake, T4: Workflow, T5: HeartHandshake, T6: UsersRound };
 const firstSentence = (s: string | null) => (s ? (s.match(/^.*?[.!?](\s|$)/)?.[0] ?? s).trim() : "");
-const shift = (y: number, q: number, d: number) => { const i = y * 4 + (q - 1) + d; return { year: Math.floor(i / 4), quarter: (i % 4) + 1 }; };
 
-/** Dashboard: ambitie, het geselecteerde kwartaal, strategische en teamontwikkeling naast elkaar, focus, behaald en aandacht. */
+/** Tegel voor een pijler of ontwikkelthema: kleurvlak met icoon, naam, ambitie in één zin, aantal doelstellingen. */
+function Tile({ href, color, Icon, eyebrow, title, text, count }: { href: string; color: string; Icon: LucideIcon; eyebrow: string; title: string; text: string; count: number }) {
+  return (
+    <li>
+      <Link href={href} className="group flex h-full flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-card transition-all hover:-translate-y-0.5 hover:shadow-lg focus-visible:-translate-y-0.5">
+        <div className="relative flex h-20 items-end px-4 pb-3" style={{ background: `linear-gradient(135deg, ${color}, color-mix(in srgb, ${color} 70%, white))` }}>
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-white/90">{eyebrow}</span>
+          <Icon className="absolute right-4 top-3 h-9 w-9 text-white/90" aria-hidden strokeWidth={1.6} />
+        </div>
+        <div className="flex flex-1 flex-col px-4 py-3">
+          <h3 className="text-[16px] font-semibold leading-snug group-hover:text-primary">{title}</h3>
+          <p className="mt-1 line-clamp-3 text-[13px] leading-relaxed text-muted">{text}</p>
+          <span className="mt-auto flex items-center justify-between pt-3 text-[12px] text-muted">
+            <span>{count} doelstelling{count === 1 ? "" : "en"}</span>
+            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden style={{ color }} />
+          </span>
+        </div>
+      </Link>
+    </li>
+  );
+}
+
+/** Dashboard: de ambitie, strategische ontwikkeling en teamontwikkeling als beeld, aandachtspunten en de focus van dit kwartaal. */
 export default function DashboardPage() {
-  return <AsyncPage render={async (sp) => {
-    const m = /^(\d{4})-Q([1-4])$/.exec(sp.get("kwartaal") ?? "");
-    const sel = m ? { year: Number(m[1]), quarter: Number(m[2]) } : currentQuarter();
+  return <AsyncPage render={async () => {
     const d = await db(async (x) => ({ ctx: await planContext(x), results: await listResults(x) }));
-    const inQ = d.results.filter((r) => r.year === sel.year && r.quarter === sel.quarter);
-    const sum = summarize(inQ);
-    const focus = inQ.filter((r) => r.is_focus).slice(0, 5);
-    const achieved = d.results.filter((r) => r.status === "Behaald").sort((a, b) => (b.achieved_on ?? "").localeCompare(a.achieved_on ?? "")).slice(0, 6);
+    const cq = currentQuarter();
+    const focus = d.results.filter((r) => r.year === cq.year && r.quarter === cq.quarter && r.is_focus).slice(0, 5);
     const attention = d.results.filter((r) => (r.status === "Aandacht vereist" || r.status === "Niet op koers") &&
-      (r.year < sel.year || (r.year === sel.year && r.quarter <= sel.quarter)));
-    const prev = shift(sel.year, sel.quarter, -1), next = shift(sel.year, sel.quarter, 1);
-    const href = (p: { year: number; quarter: number }) => `/?kwartaal=${p.year}-Q${p.quarter}`;
-    const cur = currentQuarter();
-    const isCurrent = cur.year === sel.year && cur.quarter === sel.quarter;
-
-    const partRow = (key: string, href: string, title: string, sub: string, rows: ResultRow[], color?: string) => {
-      const s = summarize(rows);
-      return (
-        <li key={key}>
-          <Link href={href} className="grid grid-cols-[1fr_auto] items-center gap-3 border-t border-line px-4 py-2.5 first:border-t-0 hover:bg-surface-muted/60"
-            style={color ? { boxShadow: `inset 3px 0 0 ${color}` } : undefined}>
-            <span className="min-w-0"><span className="block font-medium leading-snug">{title}</span>
-              {sub && <span className="block truncate text-[12px] text-muted">{sub}</span>}</span>
-            <span className="flex flex-col items-end gap-0.5 text-right">
-              <span className="num text-[12px] text-muted">{s.total ? `${s.total} resultaat${s.total === 1 ? "" : "en"}` : "–"}</span>
-              <ResultStatus status={rollup(rows)} short />
-            </span>
-          </Link>
-        </li>
-      );
-    };
+      (r.year < cq.year || (r.year === cq.year && r.quarter <= cq.quarter)));
+    const objCount = (pred: (o: (typeof d.ctx.objectives)[number]) => boolean) => d.ctx.objectives.filter(pred).length;
 
     return (
       <>
-        <header className="mb-5 flex flex-wrap items-end justify-between gap-4">
-          <div className="max-w-3xl">
-            <div className="text-[12px] font-semibold uppercase tracking-wider text-muted">Digitale Informatie · Jaarplan {d.ctx.activeYear}</div>
-            <h1 className="mt-1 text-[24px] font-semibold leading-snug">Van reactief beheer naar proactieve regie</h1>
-            <p className="text-[15px] text-muted">Een betrouwbare digitale basis voor een toekomstbestendige gemeente.</p>
+        <header className="relative overflow-hidden rounded-2xl px-6 py-8 text-white shadow-card sm:px-10 sm:py-10"
+          style={{ background: "linear-gradient(120deg, var(--brand-primary) 0%, color-mix(in srgb, var(--brand-primary) 70%, var(--pillar-6)) 60%, var(--pillar-6) 100%)" }}>
+          <div aria-hidden className="pointer-events-none absolute -right-16 -top-20 h-72 w-72 rounded-full bg-white/10" />
+          <div aria-hidden className="pointer-events-none absolute -bottom-24 right-40 h-56 w-56 rounded-full bg-white/10" />
+          <div className="relative max-w-3xl">
+            <div className="text-[12px] font-semibold uppercase tracking-[0.15em] text-white/80">Digitale Informatie · Jaarplan {d.ctx.activeYear}</div>
+            <h1 className="mt-2 text-[30px] font-semibold leading-tight !text-white sm:text-[36px]">Van reactief beheer naar proactieve regie</h1>
+            <p className="mt-2 text-[16px] text-white/90">Een betrouwbare digitale basis voor een toekomstbestendige gemeente.</p>
+            <div className="no-print mt-6 flex flex-wrap gap-2">
+              <Link href="/jaarplan" className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-[14px] font-semibold text-primary hover:bg-white/90">Jaarplan {d.ctx.activeYear} <ArrowRight className="h-4 w-4" aria-hidden /></Link>
+              <Link href="/strategie" className="rounded-full border border-white/60 px-4 py-2 text-[14px] font-medium text-white hover:bg-white/10">Strategie</Link>
+              <Link href="/teamontwikkeling" className="rounded-full border border-white/60 px-4 py-2 text-[14px] font-medium text-white hover:bg-white/10">Teamontwikkeling</Link>
+            </div>
           </div>
-          <PrintButton />
+          <div className="no-print absolute right-4 top-4 hidden sm:block [&_button]:border-white/50 [&_button]:bg-white/10 [&_button]:text-white"><PrintButton /></div>
         </header>
 
-        <section aria-labelledby="kwartaal" className="rounded-lg border border-line bg-surface p-4 shadow-card">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <Link href={href(prev)} aria-label={`Vorig kwartaal: Q${prev.quarter} ${prev.year}`} className="rounded-md border border-line p-1.5 hover:border-line-strong"><ChevronLeft className="h-4 w-4" aria-hidden /></Link>
-              <h2 id="kwartaal" className="text-[22px] font-semibold">Q{sel.quarter} {sel.year}</h2>
-              <Link href={href(next)} aria-label={`Volgend kwartaal: Q${next.quarter} ${next.year}`} className="rounded-md border border-line p-1.5 hover:border-line-strong"><ChevronRight className="h-4 w-4" aria-hidden /></Link>
-              {isCurrent ? <span className="rounded bg-primary px-2 py-0.5 text-[11px] font-semibold text-white">huidig kwartaal</span>
-                : <Link href="/" className="text-[12px] text-primary hover:underline">naar huidig kwartaal</Link>}
-            </div>
-            <Link href={`/jaarplan?weergave=kwartaal&kwartaal=${sel.year}-Q${sel.quarter}`} className="text-[13px] text-primary hover:underline">Alle resultaten van dit kwartaal</Link>
+        <section aria-labelledby="strat" className="mt-10">
+          <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+            <div><h2 id="strat" className="text-[22px] font-semibold">Strategische ontwikkeling</h2>
+              <p className="text-[14px] text-muted">Wat willen wij betekenen en realiseren voor de gemeentelijke organisatie?</p></div>
+            <Link href="/strategie" className="text-[14px] text-primary hover:underline">Alle pijlers</Link>
           </div>
-          <dl className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
-            {[["Vastgestelde resultaten", sum.total, ""], ["Behaald", sum.achieved, "text-ok"], ["Op koers", sum.onTrack, "text-primary"], ["Vragen aandacht", sum.attention, sum.attention ? "text-warn" : ""]].map(([l, v, c]) => (
-              <div key={l as string} className="rounded-md bg-surface-muted px-3 py-2"><dt className="text-[12px] text-muted">{l}</dt><dd className={`num text-[26px] font-semibold leading-tight ${c}`}>{v}</dd></div>
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {d.ctx.pillars.map((p) => (
+              <Tile key={p.id} href={`/pijlers/detail?nr=${p.number}`} color={`var(--pillar-${p.number})`} Icon={PILLAR_ICON[p.number] ?? Compass}
+                eyebrow={`Pijler ${p.number}`} title={p.short_title ?? p.title} text={firstSentence(p.ambition_year) || firstSentence(p.objective)} count={objCount((o) => o.pillar_id === p.id)} />
             ))}
-          </dl>
-          {sum.total === 0 && <p className="mt-3 text-[13px] text-muted">Voor dit kwartaal zijn nog geen resultaten vastgelegd. Voeg ze toe in het <Link href="/jaarplan" className="text-primary hover:underline">jaarplan</Link>.</p>}
+          </ul>
         </section>
 
-        <section aria-labelledby="focus" className="mt-6">
-          <h2 id="focus" className="mb-2 text-[17px] font-semibold">Focus van dit kwartaal</h2>
-          {focus.length ? (
-            <ol className="grid gap-2 md:grid-cols-2 xl:grid-cols-5">{focus.map((r) => <li key={r.id}><ResultCard r={r} ctx={d.ctx} showPart /></li>)}</ol>
-          ) : <p className="rounded-lg border border-dashed border-line bg-surface px-4 py-4 text-[13px] text-muted">Nog geen focus vastgesteld. Open een resultaat en kies ‘Focus van dit kwartaal’ (maximaal vijf).</p>}
+        <section aria-labelledby="team" className="mt-10">
+          <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+            <div><h2 id="team" className="text-[22px] font-semibold">Team- en afdelingsontwikkeling</h2>
+              <p className="text-[14px] text-muted">{d.ctx.teamAmbition || "Hoe ontwikkelen wij ons als team en afdeling om onze ambities waar te maken?"}</p></div>
+            <Link href="/teamontwikkeling" className="text-[14px] text-primary hover:underline">Alle thema&apos;s</Link>
+          </div>
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {d.ctx.themes.map((t, i) => (
+              <Tile key={t.id} href={`/teamontwikkeling#${t.code}`} color={i % 2 ? "color-mix(in srgb, var(--nav-people) 80%, var(--pillar-4))" : "var(--nav-people)"}
+                Icon={THEME_ICON[t.code] ?? UsersRound} eyebrow="Ontwikkelthema" title={t.name} text={firstSentence(t.ambition) || firstSentence(t.description)} count={objCount((o) => o.theme_id === t.id)} />
+            ))}
+          </ul>
         </section>
 
-        <div className="mt-6 grid gap-4 lg:grid-cols-2">
-          <section aria-labelledby="strat" className="rounded-lg border border-line bg-surface shadow-card">
-            <div className="flex items-baseline justify-between border-b border-line px-4 py-3"><h2 id="strat" className="text-[16px] font-semibold">Strategische ontwikkeling</h2>
-              <Link href="/strategie" className="text-[13px] text-primary hover:underline">Strategie</Link></div>
-            <ul>{d.ctx.pillars.map((p) => partRow(p.id, `/pijlers/detail?nr=${p.number}`, `${p.number}. ${p.short_title ?? p.title}`, firstSentence(p.ambition_year ?? p.objective),
-              inQ.filter((r) => r.pillar_id === p.id), `var(--pillar-${p.number})`))}</ul>
+        {attention.length > 0 && (
+          <section aria-labelledby="aandacht" className="mt-10 rounded-xl border border-[var(--own-capacity)] bg-surface p-5 shadow-card">
+            <h2 id="aandacht" className="text-[18px] font-semibold">Managementaandacht</h2>
+            <p className="mb-3 text-[13px] text-muted">Resultaten waarvoor bijsturing, ondersteuning of een besluit nodig is</p>
+            <ul className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">{attention.map((r) => <li key={r.id}><ResultCard r={r} ctx={d.ctx} showPart /></li>)}</ul>
           </section>
-          <section aria-labelledby="team" className="rounded-lg border border-line bg-surface shadow-card">
-            <div className="flex items-baseline justify-between border-b border-line px-4 py-3"><h2 id="team" className="text-[16px] font-semibold">Team- en afdelingsontwikkeling</h2>
-              <Link href="/teamontwikkeling" className="text-[13px] text-primary hover:underline">Teamontwikkeling</Link></div>
-            {d.ctx.teamAmbition && <p className="border-b border-line px-4 py-2 text-[13px] text-muted">{d.ctx.teamAmbition}</p>}
-            <ul>{d.ctx.themes.map((t) => partRow(t.id, `/teamontwikkeling#${t.code}`, t.name, firstSentence(t.ambition) || firstSentence(t.description), inQ.filter((r) => r.theme_id === t.id), "var(--nav-people)"))}</ul>
-          </section>
-        </div>
+        )}
 
-        <div className="mt-6 grid gap-4 lg:grid-cols-2">
-          <section aria-labelledby="behaald" className="rounded-lg border border-line bg-surface shadow-card">
-            <div className="flex items-baseline justify-between border-b border-line px-4 py-3"><h2 id="behaald" className="text-[16px] font-semibold">Behaalde resultaten</h2>
-              <Achieved achieved={d.results.filter((r) => r.year === sel.year && r.status === "Behaald").length} total={summarize(d.results.filter((r) => r.year === sel.year)).total} /></div>
-            <ul className="px-4 py-1 text-sm">
-              {achieved.map((r) => <li key={r.id} className="flex justify-between gap-3 border-t border-line py-2 first:border-t-0"><span className="min-w-0"><span className="text-ok" aria-hidden>✓ </span>{r.title}
-                <span className="block text-[12px] text-muted">{r.pillar_number ? `Pijler ${r.pillar_number}` : r.theme_name} · Q{r.quarter} {r.year}</span></span>
-                <span className="whitespace-nowrap text-[12px] text-muted">{fmtDate(r.achieved_on)}</span></li>)}
-              {achieved.length === 0 && <li className="py-3 text-muted">Nog geen resultaten als behaald geregistreerd.</li>}
-            </ul>
-          </section>
-          {attention.length > 0 && (
-            <section aria-labelledby="aandacht" className="rounded-lg border border-[var(--own-capacity)] bg-surface shadow-card">
-              <div className="border-b border-line px-4 py-3"><h2 id="aandacht" className="text-[16px] font-semibold">Managementaandacht</h2>
-                <p className="text-[12px] text-muted">Resultaten waarvoor bijsturing, ondersteuning of een besluit nodig is</p></div>
-              <ul className="space-y-2 p-3">{attention.map((r) => <li key={r.id}><ResultCard r={r} ctx={d.ctx} showPart />
-                {r.progress_note && <p className="mt-1 px-1 text-[12px] text-muted">{r.progress_note}</p>}</li>)}</ul>
-            </section>
-          )}
-        </div>
+        <section aria-labelledby="focus" className="mt-10">
+          <div className="mb-3 flex items-baseline justify-between"><h2 id="focus" className="text-[18px] font-semibold">Focus van dit kwartaal <span className="font-normal text-muted">· Q{cq.quarter} {cq.year}</span></h2>
+            <Link href={`/jaarplan?weergave=kwartaal&kwartaal=${cq.year}-Q${cq.quarter}`} className="text-[13px] text-primary hover:underline">Naar het jaarplan</Link></div>
+          {focus.length ? <ol className="grid gap-2 md:grid-cols-2 xl:grid-cols-5">{focus.map((r) => <li key={r.id}><ResultCard r={r} ctx={d.ctx} showPart /></li>)}</ol>
+            : <p className="rounded-xl border border-dashed border-line bg-surface px-4 py-4 text-[13px] text-muted">Nog geen focus vastgesteld. Open in het jaarplan een resultaat en kies ‘Focus van dit kwartaal’ (maximaal vijf).</p>}
+        </section>
       </>
     );
   }} />;
