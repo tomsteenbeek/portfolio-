@@ -33,7 +33,7 @@ export function ContributionEditor({ goalId, members }: { goalId: string; member
             const st = state[m.id];
             return (
               <tr key={m.id} className="border-t border-line">
-                <td className="px-5 py-1.5"><span className="font-medium">{m.name}</span>{m.function_title && <span className="block text-[12px] text-muted">{m.function_title}</span>}</td>
+                <td className="px-5 py-1.5"><span className="font-medium">{m.name}</span></td>
                 <td className="px-3 py-1.5 text-muted">{m.team_name ?? "–"}</td>
                 <td className="px-3 py-1.5 text-center"><input type="checkbox" className="h-4 w-4 accent-[var(--nav-strategy)]" aria-label={`${m.name} kan bijdragen`} checked={st.can} onChange={(e) => save(m.id, { ...st, can: e.target.checked })} /></td>
                 <td className="px-3 py-1.5 text-center"><input type="checkbox" className="h-4 w-4 accent-[var(--nav-goals)]" aria-label={`${m.name} wil bijdragen`} checked={st.wants} onChange={(e) => save(m.id, { ...st, wants: e.target.checked })} /></td>

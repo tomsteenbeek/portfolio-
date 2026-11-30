@@ -32,7 +32,7 @@ export default function ObjectivePage() {
     return (
       <>
         <PageHeader eyebrow={`Doelstelling ${o.code}`} title={o.title} accent={isTeam ? "var(--nav-people)" : `var(--pillar-${o.pillar_number})`}
-          crumbs={isTeam ? [{ label: "Teamontwikkeling", href: "/teamontwikkeling" }, { label: o.theme_name ?? "" }, { label: o.code }]
+          crumbs={isTeam ? [{ label: "Teamontwikkeling", href: "/teamontwikkeling" }, { label: o.theme_name ?? "", href: `/teamontwikkeling/thema?code=${o.theme_code}` }, { label: o.code }]
             : [{ label: "Strategie", href: "/strategie" }, { label: `Pijler ${o.pillar_number}`, href: `/pijlers/detail?nr=${o.pillar_number}` }, { label: o.code }]}
           meta={<Achieved achieved={s.achieved} total={s.total} />}
           actions={<Dialog trigger="Bewerken" triggerVariant="ghost" title={`Doelstelling ${o.code}`} wide><ObjectiveForm o={o} team={d.ctx.team} /></Dialog>} />
@@ -42,7 +42,7 @@ export default function ObjectivePage() {
           <div className="rounded-lg border border-line bg-surface p-4"><dt className="text-[12px] font-medium text-muted">Eigenaar</dt><dd className="mt-1"><OwnerLabel name={o.owner_name} /></dd></div>
           <div className="rounded-lg border border-line bg-surface p-4"><dt className="text-[12px] font-medium text-muted">Beoogde realisatie</dt><dd className="mt-1">{o.due ?? <span className="text-subtle">Nog niet bepaald</span>}</dd></div>
           <div className="rounded-lg border border-line bg-surface p-4"><dt className="text-[12px] font-medium text-muted">{isTeam ? "Ontwikkelthema" : "Pijler"}</dt>
-            <dd className="mt-1">{isTeam ? <Link href={`/teamontwikkeling#${o.theme_code}`} className="hover:underline">{o.theme_name}</Link> : <Link href={`/pijlers/detail?nr=${o.pillar_number}`} className="hover:underline">{o.pillar_number}. {o.pillar_title}</Link>}</dd></div>
+            <dd className="mt-1">{isTeam ? <Link href={`/teamontwikkeling/thema?code=${o.theme_code}`} className="hover:underline">{o.theme_name}</Link> : <Link href={`/pijlers/detail?nr=${o.pillar_number}`} className="hover:underline">{o.pillar_number}. {o.pillar_title}</Link>}</dd></div>
         </dl>
         <h2 className="mb-2 text-[16px] font-semibold">Resultaten per kwartaal {year}</h2>
         <QuarterGrid results={d.results} moves={d.moves} year={year} ctx={d.ctx} part={isTeam ? `t:${o.theme_id}` : `p:${o.pillar_id}`} objectiveId={o.id} />

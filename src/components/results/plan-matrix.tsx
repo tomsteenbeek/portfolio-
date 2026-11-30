@@ -38,7 +38,7 @@ export function PlanMatrix({ results, moves, ctx, init }: { results: ResultRow[]
 
   const rows: Row[] = useMemo(() => [
     ...ctx.pillars.map((p) => ({ key: p.id, part: `p:${p.id}`, label: `${p.number}. ${p.short_title ?? p.title}`, href: `/pijlers/detail?nr=${p.number}`, color: `var(--pillar-${p.number})`, kind: "strat" as const })),
-    ...ctx.themes.map((t) => ({ key: t.id, part: `t:${t.id}`, label: t.name, href: `/teamontwikkeling#${t.code}`, color: "var(--nav-people)", kind: "team" as const })),
+    ...ctx.themes.map((t) => ({ key: t.id, part: `t:${t.id}`, label: t.name, href: `/teamontwikkeling/thema?code=${t.code}`, color: "var(--nav-people)", kind: "team" as const })),
   ], [ctx]);
   const owners = useMemo(() => [...new Set(results.map((r) => r.owner_name).filter(Boolean) as string[])].sort((a, b) => a.localeCompare(b, "nl")), [results]);
   const match = (r: ResultRow) => (!f.team || r.scope_team_id === f.team || r.teams.some((t) => t.id === f.team)) && (!f.owner || r.owner_name === f.owner) && (!f.status || r.status === f.status);

@@ -33,8 +33,8 @@ export default function MemberPage() {
     const m = d.m!;
     return (
       <>
-        <PageHeader title={m.name} description={m.function_title ?? undefined} crumbs={[{ label: "Medewerkers", href: "/team" }, { label: m.name }]}
-          meta={<><TeamChip name={m.team_name} code={m.team_code} icon={m.team_icon} />{m.kind === "Inhuur" && <span className="text-[13px] text-muted">Inhuur</span>}</>}
+        <PageHeader title={m.name} crumbs={[{ label: "Medewerkers", href: "/team" }, { label: m.name }]}
+          meta={<><TeamChip name={m.team_name} code={m.team_code} icon={m.team_icon} /></>}
           actions={<Dialog trigger="Bewerken" title={`${m.name} bewerken`} wide><MemberForm m={m} teams={d.teams} /></Dialog>} />
         <Card>
           <CardHeader title="Aan welke doelstellingen kan en wil ik bijdragen?" description="Gebruik dit als input voor taakverdeling en het POP-gesprek. Kan = kennis/ervaring, wil = interesse/ontwikkelwens." />

@@ -7,7 +7,6 @@ import { listTeams } from "@/server/queries/goals";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
-import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { MemberForm, ToggleActive } from "@/components/team/member-form";
 import { TeamChip } from "@/components/strategy/chips";
@@ -50,14 +49,13 @@ export default function MembersPage() {
               <div className="overflow-x-auto">
                 <table className="w-full text-[13px]"><caption className="sr-only">{g.title}</caption>
                   <thead className="bg-surface-muted text-left text-[12px] text-muted"><tr>
-                    <th className="px-4 py-2 font-medium">Naam</th><th className="px-4 py-2 font-medium">Functie / rol</th>
+                    <th className="px-4 py-2 font-medium">Naam</th>
                     <th className="w-56 px-4 py-2 font-medium">Eigenaar van onderwerpen</th><th className="px-4 py-2 font-medium">Projecten</th>
                     <th className="px-4 py-2 font-medium" title="Doelstellingen waaraan iemand kan / wil bijdragen">Kan · wil</th><th className="px-4 py-2"><span className="sr-only">Acties</span></th></tr></thead>
                   <tbody>{g.rows.map((m) => (
                     <tr key={m.id} className="border-t border-line align-middle">
                       <td className="px-4 py-2 font-medium"><Link href={`/team/detail?id=${m.id}`} className="hover:text-primary hover:underline">{m.name}</Link>
-                        {m.kind === "Inhuur" && <Badge className="ml-2">Inhuur</Badge>}</td>
-                      <td className="px-4 py-2 text-muted">{m.function_title ?? "–"}</td>
+                      </td>
                       <td className="px-4 py-2"><span className="flex items-center gap-2">
                         <span className="block h-2.5 w-32" aria-hidden><span className="block h-full rounded-r-[4px] bg-[var(--chart-1)]" style={{ width: `${(m.topics / max) * 100}%`, minWidth: m.topics ? 4 : 0 }} /></span>
                         <span className="num">{m.topics}</span></span></td>

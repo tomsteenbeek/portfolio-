@@ -2,7 +2,6 @@
 import { ActionForm, SubmitButton, fieldError } from "@/components/ui/action-form";
 import { Field, Input, Select } from "@/components/ui/field";
 import { saveMember, setMemberActive } from "@/server/actions/team";
-import { TEAM_KINDS } from "@/lib/domain";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { refreshData } from "@/lib/refresh";
@@ -15,9 +14,9 @@ export function MemberForm({ m, teams }: { m?: TeamMember; teams: { id: string; 
       {(state) => (<>
         {m && <input type="hidden" name="id" value={m.id} />}
         <Field label="Naam" htmlFor={`tm-name-${k}`} required error={fieldError(state, "name")}><Input id={`tm-name-${k}`} name="name" required maxLength={120} defaultValue={m?.name ?? ""} /></Field>
-        <Field label="Soort" htmlFor={`tm-kind-${k}`} required><Select id={`tm-kind-${k}`} name="kind" defaultValue={m?.kind ?? "Vast"} options={TEAM_KINDS} /></Field>
+        <input type="hidden" name="kind" value={m?.kind ?? "Vast"} />
         <Field label="Team" htmlFor={`tm-team-${k}`}><Select id={`tm-team-${k}`} name="team_id" defaultValue={m?.team_id ?? ""} placeholder="Nog geen team" options={teams.map((t) => ({ value: t.id, label: t.name }))} /></Field>
-        <Field label="Functie / rol" htmlFor={`tm-fn-${k}`}><Input id={`tm-fn-${k}`} name="function_title" maxLength={160} defaultValue={m?.function_title ?? ""} /></Field>
+        <input type="hidden" name="function_title" value={m?.function_title ?? ""} />
         {m && <p className="text-[12px] text-muted md:col-span-2">Wijzig je de naam, dan gaan eigenaarschappen en trekkerschappen automatisch mee.</p>}
         <div><SubmitButton>{m ? "Opslaan" : "Toevoegen"}</SubmitButton></div>
       </>)}

@@ -7,7 +7,7 @@
 import { chromium } from "playwright";
 
 const BASE = (process.env.BASE_URL ?? "http://localhost:3000").replace(/\/$/, "");
-const PATHS = ["/", "/?kwartaal=2027-Q1", "/strategie/", "/pijlers/detail/?nr=1", "/pijlers/detail/?nr=4", "/teamontwikkeling/", "/jaarplan/",
+const PATHS = ["/", "/?kwartaal=2027-Q1", "/strategie/", "/pijlers/detail/?nr=1", "/pijlers/detail/?nr=4", "/teamontwikkeling/", "/teamontwikkeling/thema/?code=T1", "/teamontwikkeling/thema/?code=T6", "/jaarplan/",
   "/jaarplan/?weergave=kwartaal&kwartaal=2027-Q2", "/voortgang/", "/beheer/", "/onderwerpen/", "/onderwerpen/nieuw/", "/doelen/", "/ambitie/", "/bronnen/",
   "/kpis/", "/team/", "/bijdragen/", "/capaciteit/", "/projecten/", "/risicos/", "/besluiten/", "/zoeken/?q=data"];
 // Geen rollen meer: standaard "Team Digitale Informatie"; daarnaast één deelnemer (zoals bij beoordelen in een sessie).

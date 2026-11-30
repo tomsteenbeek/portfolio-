@@ -140,3 +140,25 @@ export async function listMeasurables(db: Db, part: { pillarId?: string; themeId
       where g.archived_at is null and (($1::uuid is not null and g.pillar_id = $1) or ($2::uuid is not null and o.theme_id = $2))
       order by o.code nulls last, g.number`, [part.pillarId ?? null, part.themeId ?? null]);
 }
+
+/** Per pijler en per thema: aantal meetbare resultaten en hoeveel daarvan in een kwartaal zijn ingepland. */
+export async function measurableCounts(db: Db) {
+  const rows = await db.query<{ pillar_id: string | null; theme_id: string | null; total: number; planned: number }>(
+    `select g.pillar_id, o.theme_id, count(*)::int as total,
+            count(*) filter (where exists (select 1 from quarter_results q where q.goal_id = g.id and q.archived_at is null))::int as planned
+       from goals g left join objectives o on o.id = g.objective_id
+      where g.archived_at is null and (g.pillar_id is not null or o.theme_id is not null)
+      group by g.pillar_id, o.theme_id`);
+  const out: Record<string, { total: number; planned: number }> = {};
+  for (const r of rows) {
+    const k = (r.pillar_id ?? r.theme_id)!;
+    out[k] = { total: (out[k]?.total ?? 0) + r.total, planned: (out[k]?.planned ?? 0) + r.planned };
+  }
+  return out;
+}
+
+/** Bronitems (A3, M&I, medewerkersinput) die bij een ontwikkelthema horen. */
+export async function themeRefs(db: Db, code: string) {
+  return db.query<{ id: string; source: string; kind: string; code: string; title: string; from_text: string | null; to_text: string | null }>(
+    `select id, source, kind, code, title, from_text, to_text from strategy_refs where $1 = any(theme_codes) order by source, sort_order`, [code]);
+}

@@ -21,7 +21,7 @@ export default function ProgressPage() {
     const cell = (rows: ResultRow[]) => { const s = summarize(rows); return s.total ? <span className="num"><strong>{s.achieved}</strong>/{s.total}{s.attention ? <span className="ml-1 text-warn">· {s.attention} !</span> : ""}</span> : <span className="text-subtle">–</span>; };
     const parts = [
       ...d.ctx.pillars.map((p) => ({ key: p.id, label: `${p.number}. ${p.short_title ?? p.title}`, href: `/pijlers/detail?nr=${p.number}`, kind: "strat", rows: d.results.filter((r) => r.pillar_id === p.id) })),
-      ...d.ctx.themes.map((t) => ({ key: t.id, label: t.name, href: `/teamontwikkeling#${t.code}`, kind: "team", rows: d.results.filter((r) => r.theme_id === t.id) })),
+      ...d.ctx.themes.map((t) => ({ key: t.id, label: t.name, href: `/teamontwikkeling/thema?code=${t.code}`, kind: "team", rows: d.results.filter((r) => r.theme_id === t.id) })),
     ];
     const attention = d.results.filter((r) => r.status === "Aandacht vereist" || r.status === "Niet op koers");
     const achieved = d.results.filter((r) => r.status === "Behaald").sort((a, b) => (b.achieved_on ?? "").localeCompare(a.achieved_on ?? ""));

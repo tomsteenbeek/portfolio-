@@ -20,6 +20,9 @@ import {
   TEAMS,
   OBJECTIVES,
   DEV_THEMES,
+  THEME_REFS,
+  THEME_GOALS,
+  THEME_MERGE,
 } from "../db/seed/data";
 
 loadEnv();
@@ -213,6 +216,68 @@ async function main() {
             where length(trim(coalesce(ambition_q${q}, ''))) >= 3`, [yr.rows[0].y]);
       }
       await client.query(`insert into settings(key, value, description) values ('seed.jaarplan_v1', 'true', 'Eenmalige omzetting naar het jaarplan met kwartaalresultaten is uitgevoerd')`);
+    }
+    // Bronnen per ontwikkelthema (alleen aanvullen; bestaande koppelingen blijven)
+    for (const [code, refs] of Object.entries(THEME_REFS)) {
+      await client.query(`update strategy_refs set theme_codes = array(select distinct unnest(theme_codes || array[$1::text])) where code = any($2)`, [code, refs]);
+    }
+    // Eenmalig: voorstel voor doelstellingen en meetbare resultaten per ontwikkelthema (status Concept)
+    const tgDone = await client.query(`select 1 from settings where key = 'seed.teamdoelen_v1'`);
+    if (!tgDone.rows[0]) {
+      for (const grp of THEME_GOALS) {
+        const th = await client.query(`select id from dev_themes where code = $1`, [grp.theme]);
+        if (!th.rows[0]) continue;
+        const themeId = th.rows[0].id as string;
+        let obj = await client.query(`select id from objectives where theme_id = $1 and lower(title) = lower($2)`, [themeId, grp.objective]);
+        if (!obj.rows[0]) {
+          const n = await client.query(`select count(*)::int as n from objectives where theme_id = $1`, [themeId]);
+          obj = await client.query(`insert into objectives(code, theme_id, title, sort_order) values ($1,$2,$3,$4) on conflict (code) do nothing returning id`,
+            [`${grp.theme}.${String.fromCharCode(65 + n.rows[0].n)}`, themeId, grp.objective, 200 + n.rows[0].n]);
+          if (!obj.rows[0]) continue;
+        }
+        for (const g of grp.goals) {
+          const exists = await client.query(
+            `select 1 from goals g left join objectives o on o.id = g.objective_id
+              where lower(g.title) = lower($1) or ($2::text is not null and o.theme_id = $3 and g.title ilike '%' || $2 || '%')`, [g.title, g.skip ?? null, themeId]);
+          if (exists.rows[0]) continue;
+          await client.query(
+            `insert into goals(title, kind, objective_id, measure, target, status, source_note)
+             values ($1, 'Team & ontwikkeling', $2, $3, $4, 'Concept', 'Voorstel teamontwikkeling (november 2026); te bespreken en aan te scherpen.')`,
+            [g.title, obj.rows[0].id, g.measure, g.target ?? null]);
+        }
+      }
+      await client.query(`insert into settings(key, value, description) values ('seed.teamdoelen_v1', 'true', 'Voorstel meetbare resultaten teamontwikkeling is geladen')`);
+    }
+    // Eenmalig: eerder omgezette teamresultaten samenvoegen onder de doelstellingen per thema; lege oude
+    // doelstellingen worden gearchiveerd (niet gewist) en de codes per thema opnieuw doorgenummerd.
+    const mergeDone = await client.query(`select 1 from settings where key = 'seed.teamdoelen_v2'`);
+    if (!mergeDone.rows[0]) {
+      for (const m of THEME_MERGE) {
+        await client.query(
+          `with target as (select o.id from objectives o join dev_themes t on t.id = o.theme_id where t.code = $1 and lower(o.title) = lower($3) and o.archived_at is null),
+                old as (select o.id from objectives o join dev_themes t on t.id = o.theme_id
+                         where t.code = $1 and o.archived_at is null and o.title ilike '%' || $2 || '%' and o.id not in (select id from target))
+           update goals set objective_id = (select id from target) where objective_id in (select id from old) and exists (select 1 from target)`, [m.theme, m.keyword, m.objective]);
+        await client.query(
+          `update quarter_results set objective_id = (select o.id from objectives o join dev_themes t on t.id = o.theme_id where t.code = $1 and lower(o.title) = lower($3) and o.archived_at is null)
+            where objective_id in (select o.id from objectives o join dev_themes t on t.id = o.theme_id where t.code = $1 and o.archived_at is null and o.title ilike '%' || $2 || '%'
+                                    and lower(o.title) <> lower($3))
+              and exists (select 1 from objectives o join dev_themes t on t.id = o.theme_id where t.code = $1 and lower(o.title) = lower($3))`, [m.theme, m.keyword, m.objective]);
+      }
+      await client.query(
+        `update objectives o set archived_at = now() where o.theme_id is not null and o.archived_at is null
+            and not exists (select 1 from goals g where g.objective_id = o.id and g.archived_at is null)
+            and not exists (select 1 from quarter_results q where q.objective_id = o.id and q.archived_at is null)`);
+      // codes opnieuw: gearchiveerde naar het einde van het alfabet, actieve doorlopend vanaf A
+      const themes = await client.query(`select id, code from dev_themes`);
+      for (const t of themes.rows as { id: string; code: string }[]) {
+        const objs = (await client.query(`select id, archived_at is not null as arch from objectives where theme_id = $1 order by archived_at nulls first, sort_order, code`, [t.id])).rows as { id: string; arch: boolean }[];
+        // tussenstap met vrije letters (K, L, M, …) zodat de unieke code nooit botst
+        for (const [i, o] of objs.entries()) await client.query(`update objectives set code = $2 where id = $1`, [o.id, `${t.code}.${String.fromCharCode(75 + i)}`]);
+        let a = 0, z = 25;
+        for (const o of objs) await client.query(`update objectives set code = $2 where id = $1`, [o.id, `${t.code}.${String.fromCharCode(65 + (o.arch ? z-- : a++))}`]);
+      }
+      await client.query(`insert into settings(key, value, description) values ('seed.teamdoelen_v2', 'true', 'Teamresultaten samengevoegd onder doelstellingen per thema')`);
     }
     // Capaciteitsperiodes 2027–2030
     for (let y = 2027; y <= 2030; y++) {

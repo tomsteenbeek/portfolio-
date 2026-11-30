@@ -84,11 +84,18 @@ documentopslag), `saved_views` (opgeslagen filterweergaven), `work_sessions` (we
 - `teams` (code, naam, icoon, pijlers); `team_id` op `team_members`, `topics`, `projects`, `goals`.
 - `pillars.level_now/level_target` (+ toelichting) en `topics.level_now/level_target/level_note`: ambitieniveau 1–5.
 - `topics.planned_quarter` (2027-Q1 … 2028 of later) en `topics.sort_order` voor het planningsbord.
-- `strategy_refs`: bronitems uit A3-jaarplan, M&I-rapport en medewerkersinput (soort, code, van/naar, pijlers).
+- `strategy_refs`: bronitems uit A3-jaarplan, M&I-rapport en medewerkersinput (soort, code, van/naar, pijlers; `theme_codes` = ontwikkelthema's, migratie 0013).
 - `goals` (nummer D-###): meetbare doelstelling met indicator, nulmeting, streefwaarde, termijn, status, KPI;
   `goal_refs` (bronnen) en `goal_topics` (extra onderwerpen).
 - `member_goals`: per medewerker en doelstelling `can` / `wants`.
 - `kpis.agreement_status`: Concept, In overleg, Vastgesteld.
+
+## Uitbreidingen 0013 (bronnen per ontwikkelthema)
+
+- `strategy_refs.theme_codes` (text[]): koppelt A3- en M&I-bronitems aan ontwikkelthema's (T1 … T6), zodat de themapagina
+  toont waar het thema in de bronnen voorkomt.
+- Seed (`seed.teamdoelen_v1/v2`): per thema twee doelstellingen met voorgestelde meetbare resultaten (status Concept);
+  eerder omgezette teamresultaten zijn daarin opgenomen en de lege oude doelstellingen gearchiveerd (niet verwijderd).
 
 ## Uitbreidingen 0012 (meetbare resultaten inplannen)
 

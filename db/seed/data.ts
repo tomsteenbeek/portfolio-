@@ -512,3 +512,76 @@ export const DEV_THEMES: { code: string; name: string; description: string; keyw
   { code: "T6", name: "Formatie en expertise", keywords: ["formatie", "werving", "expertise", "inhuur", "capaciteit", "achtervang", "vervang"],
     description: "Strategische personeelsplanning, gewenste teamstructuur, werving, benodigde expertise, verdeling intern/extern, continuïteit en vervangbaarheid." },
 ];
+
+/** Welke bronitems (A3-jaarplan, M&I-rapport, medewerkersinput) bij welk ontwikkelthema horen. */
+export const THEME_REFS: Record<string, string[]> = {
+  T1: ["A3-HR", "MI-WP1", "MW-11"],
+  T2: ["MI-VN1", "MI-B3", "MW-10"],
+  T3: ["A3-AM", "MW-10"],
+  T4: ["A3-PR", "A3-MG", "MI-B4", "MW-12"],
+  T5: ["A3-DG", "MI-VN1", "MI-B3"],
+  T6: ["A3-BV", "A3-MG", "MI-WP0", "MI-VN10", "MI-B7", "MW-9"],
+};
+
+/**
+ * Voorstel voor doelstellingen en meetbare resultaten per ontwikkelthema (status Concept; door de teamleider te bespreken).
+ * `skip` = sla over als er in dit thema al een meetbaar resultaat bestaat waarvan de titel dit woord bevat (voorkomt dubbelingen).
+ */
+export const THEME_GOALS: { theme: string; objective: string; goals: { title: string; measure: string; target?: string; skip?: string }[] }[] = [
+  { theme: "T1", objective: "Iedere medewerker werkt aan een actueel ontwikkelplan", goals: [
+    { title: "Alle geplande POP-gesprekken gevoerd", measure: "Aandeel gevoerde POP-gesprekken van het aantal geplande", target: "100%", skip: "pop" },
+    { title: "Persoonlijk ontwikkelplan vastgelegd per medewerker", measure: "Aantal medewerkers met een vastgelegd ontwikkelplan", target: "Alle medewerkers", skip: "opleidingsafspraak" },
+  ] },
+  { theme: "T1", objective: "Vakkennis is actueel en wordt gedeeld", goals: [
+    { title: "Opleidingsplan Digitale Informatie vastgesteld", measure: "Opleidingsplan met budget vastgesteld (ja/nee)", target: "Vastgesteld" },
+    { title: "Gevolgde opleidingen en certificeringen bijgehouden", measure: "Aantal afgeronde opleidingen en certificeringen per kwartaal" },
+  ] },
+  { theme: "T2", objective: "Digitale Informatie is zichtbaar en benaderbaar in de organisatie", goals: [
+    { title: "Interne kennissessies voor de organisatie gerealiseerd", measure: "Aantal kennissessies per kwartaal" },
+    { title: "Vaste rubriek van Digitale Informatie op intranet", measure: "Aantal berichten per kwartaal" },
+  ] },
+  { theme: "T2", objective: "Digitale Informatie is vroeg betrokken als adviseur", goals: [
+    { title: "Vast aanspreekpunt per domein benoemd", measure: "Aandeel domeinen met een vast aanspreekpunt bij Digitale Informatie", target: "Alle domeinen" },
+    { title: "Behoeften van vakteams periodiek opgehaald", measure: "Aantal vakteamoverleggen per kwartaal waarbij Digitale Informatie aansluit" },
+  ] },
+  { theme: "T3", objective: "I&A, DIV en GEO werken samen als één afdeling", goals: [
+    { title: "Teambrede overleggen met I&A, DIV en GEO gehouden", measure: "Aantal teambrede overleggen per kwartaal", skip: "overleg" },
+    { title: "Teamdag gehouden", measure: "Teamdag gehouden (ja/nee)", target: "Gehouden", skip: "uitje" },
+  ] },
+  { theme: "T3", objective: "Er is een open feedbackcultuur en een goed werkklimaat", goals: [
+    { title: "MTO-uitkomsten besproken en verbeteracties afgesproken", measure: "Uitkomsten besproken en acties vastgelegd (ja/nee)", target: "Besproken", skip: "mto" },
+  ] },
+  { theme: "T4", objective: "Rollen, verantwoordelijkheden en werkafspraken zijn helder", goals: [
+    { title: "Rollen en verantwoordelijkheden per team vastgelegd", measure: "Rolbeschrijving per team vastgesteld (ja/nee)", target: "Vastgesteld" },
+    { title: "Uniforme werkafspraken vastgesteld en gedeeld", measure: "Werkafspraken vastgesteld en gedeeld (ja/nee)", target: "Vastgesteld" },
+    { title: "Overlegstructuur van de afdeling vastgesteld", measure: "Overlegstructuur vastgesteld (ja/nee)", target: "Vastgesteld" },
+  ] },
+  { theme: "T4", objective: "Kennis is geborgd en niet persoonsafhankelijk", goals: [
+    { title: "Werkinstructies voor kritieke taken vastgelegd", measure: "Aandeel kritieke taken met een actuele werkinstructie" },
+  ] },
+  { theme: "T5", objective: "Interne klanten weten wat ze van ons kunnen verwachten", goals: [
+    { title: "Dienstverleningsafspraken met de organisatie vastgesteld", measure: "Dienstverleningsafspraken vastgesteld (ja/nee)", target: "Vastgesteld" },
+    { title: "Bereikbaarheid en aanspreekpunten gepubliceerd op intranet", measure: "Gepubliceerd en actueel (ja/nee)", target: "Gepubliceerd" },
+  ] },
+  { theme: "T5", objective: "De kwaliteit van onze ondersteuning wordt gemeten en verbeterd", goals: [
+    { title: "Interne klanttevredenheid gemeten", measure: "Meting uitgevoerd (ja/nee) en uitkomst" },
+  ] },
+  { theme: "T6", objective: "De formatie past bij onze taken en ambities", goals: [
+    { title: "Strategische personeelsplanning vastgesteld", measure: "Personeelsplanning vastgesteld (ja/nee)", target: "Vastgesteld" },
+    { title: "Gewenste teamstructuur vastgesteld", measure: "Teamstructuur vastgesteld (ja/nee)", target: "Vastgesteld" },
+  ] },
+  { theme: "T6", objective: "Continuïteit is geborgd met minder afhankelijkheid van individuen en inhuur", goals: [
+    { title: "Openstaande vacatures ingevuld", measure: "Aantal openstaande vacatures" },
+    { title: "Achtervang voor kritieke rollen geregeld", measure: "Aandeel kritieke rollen met achtervang" },
+  ] },
+];
+
+/** Samenvoegen: eerder omgezette teamresultaten (titel bevat het trefwoord) gaan onder deze doelstelling uit THEME_GOALS. */
+export const THEME_MERGE: { theme: string; keyword: string; objective: string }[] = [
+  { theme: "T1", keyword: "pop", objective: "Iedere medewerker werkt aan een actueel ontwikkelplan" },
+  { theme: "T1", keyword: "opleidingsafspraak", objective: "Iedere medewerker werkt aan een actueel ontwikkelplan" },
+  { theme: "T2", keyword: "zichtbaarheid", objective: "Digitale Informatie is zichtbaar en benaderbaar in de organisatie" },
+  { theme: "T3", keyword: "uitje", objective: "I&A, DIV en GEO werken samen als één afdeling" },
+  { theme: "T3", keyword: "overleg", objective: "I&A, DIV en GEO werken samen als één afdeling" },
+  { theme: "T3", keyword: "werkplezier", objective: "Er is een open feedbackcultuur en een goed werkklimaat" },
+];

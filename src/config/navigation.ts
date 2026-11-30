@@ -11,6 +11,13 @@ export const PILLAR_NAV = [
   "Regie & organisatie", "Security, privacy & continuïteit", "Digitale basis", "Data & AI", "Informatiebeheer", "Dienstverlening & processen", "GEO",
 ];
 
+/** Ontwikkelthema's (codes gelijk aan de tabel dev_themes; zie db/seed/data.ts). */
+export const THEME_NAV = [
+  { code: "T1", name: "Medewerkersontwikkeling" }, { code: "T2", name: "Zichtbaarheid en positionering" },
+  { code: "T3", name: "Samenwerking en teamcultuur" }, { code: "T4", name: "Professionalisering en werkwijze" },
+  { code: "T5", name: "Dienstverlening" }, { code: "T6", name: "Formatie en expertise" },
+];
+
 export const NAVIGATION: NavGroup[] = [
   {
     label: "Digitale Informatie", color: "var(--brand-primary)",
@@ -20,7 +27,10 @@ export const NAVIGATION: NavGroup[] = [
         label: "Strategie", href: "/strategie", icon: "Landmark", match: ["/pijlers", "/doelstellingen", "/onderwerpen", "/doelen", "/ambitie", "/bronnen"],
         children: PILLAR_NAV.map((l, i) => ({ label: l, href: `/pijlers/detail?nr=${i + 1}`, icon: "Circle", dot: `var(--pillar-${i + 1})` })),
       },
-      { label: "Teamontwikkeling", href: "/teamontwikkeling", icon: "Sprout" },
+      {
+        label: "Teamontwikkeling", href: "/teamontwikkeling", icon: "Sprout",
+        children: THEME_NAV.map((t) => ({ label: t.name, href: `/teamontwikkeling/thema?code=${t.code}`, icon: "Circle", dot: "var(--nav-people)" })),
+      },
       { label: "Jaarplan", href: "/jaarplan", icon: "CalendarRange" },
       { label: "Voortgang", href: "/voortgang", icon: "CircleCheckBig", match: ["/kpis"] },
     ],

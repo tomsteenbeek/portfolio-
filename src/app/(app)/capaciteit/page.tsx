@@ -45,8 +45,8 @@ export default function CapacityPage() {
         <PageHeader title="Capaciteit" description="Formatie, bezetting en geraamde inzet op teamniveau. Onbekend blijft onbekend: er worden geen aantallen of percentages aangenomen."
           actions={<Dialog trigger="Raming invoeren" triggerVariant="primary" title={`Capaciteitsraming ${YEAR}`} wide><CapacityForm teams={d.teams} year={YEAR} /></Dialog>} />
 
-        <section aria-label="Formatie" className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-5">
-          {[["Formatie (fte)", pos?.formatie], ["Bezet (fte)", pos?.bezet], ["Vacatureruimte (fte)", pos?.vacature], ["Intern (fte)", pos?.intern], ["Extern / inhuur (fte)", pos?.extern]].map(([l, v]) => (
+        <section aria-label="Formatie" className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-3">
+          {[["Formatie (fte)", pos?.formatie], ["Bezet (fte)", pos?.bezet], ["Vacatureruimte (fte)", pos?.vacature]].map(([l, v]) => (
             <div key={l as string} className="rounded-lg border border-line bg-surface px-4 py-3"><div className="text-[12px] text-muted">{l}</div>
               <div className="num text-[22px] font-semibold">{v == null ? <span className="text-[15px] font-medium text-subtle">Onbekend</span> : fmtNumber(Number(v))}</div></div>
           ))}
@@ -84,7 +84,7 @@ export default function CapacityPage() {
                   return (
                     <tr key={t.id} className="border-t border-line">
                       <td className="px-4 py-2">{t.name}</td>
-                      <td className="num px-2 py-2 text-muted">{t.vast + t.inhuur} <span className="text-[11px]">({t.inhuur} inhuur)</span></td>
+                      <td className="num px-2 py-2 text-muted">{t.vast + t.inhuur}</td>
                       <td className={`num px-2 py-2 ${over ? "font-medium text-bad" : ""}`}>{now}{t.wip_limit != null ? ` / ${t.wip_limit}` : ""}{over ? " · te veel" : ""}</td>
                       {[1, 2, 3, 4].map((q) => {
                         const rows = d.est.filter((e) => e.team_id === t.id && e.quarter === q);
