@@ -1,12 +1,21 @@
+"use client";
 import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
+import { navFor } from "@/config/navigation";
+import { NavChip } from "@/components/layout/sidebar";
 
 export type Crumb = { label: string; href?: string };
 
-export function PageHeader({ title, description, crumbs = [], actions, meta }: {
-  title: ReactNode; description?: ReactNode; crumbs?: Crumb[]; actions?: ReactNode; meta?: ReactNode;
+/** Paginakop. Toont automatisch hetzelfde icoon en dezelfde kleur als het menu-item van deze pagina. */
+export function PageHeader({ title, description, crumbs = [], actions, meta, accent }: {
+  title: ReactNode; description?: ReactNode; crumbs?: Crumb[]; actions?: ReactNode; meta?: ReactNode; accent?: string;
 }) {
+  const pathname = usePathname();
+  const search = useSearchParams()?.toString() ?? "";
+  const nav = navFor(pathname, search);
+  const color = accent ?? nav?.item.dot ?? nav?.group.color;
   return (
     <div className="mb-6">
       {crumbs.length > 0 && (
@@ -22,10 +31,14 @@ export function PageHeader({ title, description, crumbs = [], actions, meta }: {
         </nav>
       )}
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0 max-w-3xl">
-          <h1 className="text-[26px] font-semibold leading-tight">{title}</h1>
-          {description && <p className="mt-1.5 text-[15px] text-muted">{description}</p>}
-          {meta && <div className="mt-2 flex flex-wrap gap-2">{meta}</div>}
+        <div className="flex min-w-0 max-w-3xl items-start gap-3">
+          {nav && color && <span className="mt-0.5 hidden sm:block"><NavChip icon={nav.item.dot ? "Landmark" : nav.item.icon} color={color} size="lg" active /></span>}
+          <div className="min-w-0">
+            {nav && <div className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: nav.group.color }}>{nav.group.label}{nav.item.step ? ` · niveau ${nav.item.step}` : ""}</div>}
+            <h1 className="text-[26px] font-semibold leading-tight">{title}</h1>
+            {description && <p className="mt-1.5 text-[15px] text-muted">{description}</p>}
+            {meta && <div className="mt-2 flex flex-wrap gap-2">{meta}</div>}
+          </div>
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2 no-print">{actions}</div>}
       </div>

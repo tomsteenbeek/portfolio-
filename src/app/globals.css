@@ -71,6 +71,13 @@
   --pillar-6: #2f9a5c;
   --pillar-7: #c2509a;
 
+  /* Menu-secties (icoon + paginakop in dezelfde kleur) */
+  --nav-overview: #1c4a7a;
+  --nav-strategy: #2a6fb0;
+  --nav-goals: #2f9a5c;
+  --nav-teams: #1f8fbf;
+  --nav-people: #7a55b0;
+
   /* Eigenaarschap */
   --own-person: #2f6aa3;
   --own-capacity: #d9a23a;

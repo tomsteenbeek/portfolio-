@@ -1,4 +1,5 @@
 "use client";
+import { Suspense } from "react";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Topbar } from "@/components/layout/topbar";
 import { BrandBar } from "@/components/layout/brand-bar";
@@ -13,7 +14,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         return (
           <div className="flex min-h-screen">
             <a href="#inhoud" className="skip-link">Direct naar de inhoud</a>
-            <Sidebar groups={groups} />
+            <Suspense fallback={null}><Sidebar groups={groups} /></Suspense>
             <div className="flex min-w-0 flex-1 flex-col">
               <div className="no-print"><BrandBar /></div>
               <Topbar user={user} />

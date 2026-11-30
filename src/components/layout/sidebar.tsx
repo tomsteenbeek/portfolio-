@@ -1,23 +1,36 @@
 "use client";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import * as Icons from "lucide-react";
-import type { NavGroup } from "@/config/navigation";
+import { navFor, type NavGroup, type NavItem } from "@/config/navigation";
 import { BRAND } from "@/config/brand";
 import { cn } from "@/components/ui/cn";
 
 const KEY = "di.sidebar.collapsed";
+export const iconFor = (name: string) => (Icons as unknown as Record<string, Icons.LucideIcon>)[name] ?? Icons.Circle;
+
+/** Gekleurde icoon-tegel; dezelfde tegel staat in de paginakop. */
+export function NavChip({ icon, color, size = "sm", active }: { icon: string; color: string; size?: "sm" | "lg"; active?: boolean }) {
+  const Icon = iconFor(icon);
+  return (
+    <span aria-hidden className={cn("inline-flex shrink-0 items-center justify-center rounded-md", size === "lg" ? "h-10 w-10" : "h-6 w-6")}
+      style={{ background: active ? color : `color-mix(in srgb, ${color} 13%, transparent)`, color: active ? "white" : color }}>
+      <Icon className={size === "lg" ? "h-5 w-5" : "h-3.5 w-3.5"} />
+    </span>
+  );
+}
 
 export function Sidebar({ groups }: { groups: NavGroup[] }) {
   const pathname = usePathname();
+  const search = useSearchParams()?.toString() ?? "";
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
     try { setCollapsed(localStorage.getItem(KEY) === "1"); } catch {}
   }, []);
-  useEffect(() => setMobileOpen(false), [pathname]);
+  useEffect(() => setMobileOpen(false), [pathname, search]);
 
   const toggle = () => {
     setCollapsed((c) => {
@@ -25,7 +38,35 @@ export function Sidebar({ groups }: { groups: NavGroup[] }) {
       return !c;
     });
   };
-  const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(href + "/"));
+  const current = navFor(pathname, search)?.item.href;
+  const inTree = (item: NavItem) => current === item.href || (item.children ?? []).some((c) => c.href === current);
+
+  const link = (item: NavItem, g: NavGroup, sub = false) => {
+    const active = current === item.href;
+    return (
+      <Link
+        href={item.href}
+        title={collapsed ? item.label : undefined}
+        aria-current={active ? "page" : undefined}
+        className={cn(
+          "relative flex items-center gap-2.5 rounded-md text-[14px]",
+          sub ? "ml-[18px] py-1 pl-4 pr-2 text-[13px]" : "px-2 py-1.5",
+          active ? "bg-sidebar-active font-semibold text-sidebar-active-fg" : "text-sidebar-fg hover:bg-surface-muted",
+          collapsed && "lg:justify-center lg:px-0",
+        )}
+      >
+        {sub ? <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: item.dot }} />
+          : g.stepper && item.step ? (
+            <span aria-hidden className="relative z-10 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[12px] font-bold"
+              style={{ background: inTree(item) ? g.color : `color-mix(in srgb, ${g.color} 13%, var(--surface))`, color: inTree(item) ? "white" : g.color }}>{item.step}</span>
+          ) : <NavChip icon={item.icon} color={g.color} active={active} />}
+        <span className={cn("min-w-0 flex-1", collapsed && "lg:sr-only")}>
+          <span className="block truncate">{item.label}</span>
+          {item.hint && <span className="block truncate text-[11px] font-normal text-sidebar-muted">{item.hint}</span>}
+        </span>
+      </Link>
+    );
+  };
 
   return (
     <>
@@ -41,8 +82,8 @@ export function Sidebar({ groups }: { groups: NavGroup[] }) {
       <aside
         className={cn(
           "sidebar no-print fixed inset-y-0 left-0 z-30 flex flex-col border-r border-line bg-sidebar text-sidebar-fg transition-[width,transform] duration-150",
-          collapsed ? "lg:w-[64px]" : "lg:w-[256px]",
-          "w-[272px]",
+          collapsed ? "lg:w-[64px]" : "lg:w-[264px]",
+          "w-[280px]",
           mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0",
         )}
         aria-label="Hoofdnavigatie"
@@ -60,29 +101,21 @@ export function Sidebar({ groups }: { groups: NavGroup[] }) {
         <nav className="flex-1 overflow-y-auto py-3" aria-label="Modules">
           {groups.map((g) => (
             <div key={g.label} className="mb-3">
-              <div className={cn("px-4 pb-1 text-[11px] font-semibold uppercase tracking-wider text-sidebar-muted", collapsed && "lg:sr-only")}>{g.label}</div>
-              <ul>
-                {g.items.map((item) => {
-                  const Icon = (Icons as unknown as Record<string, Icons.LucideIcon>)[item.icon] ?? Icons.Circle;
-                  const active = isActive(item.href);
-                  return (
-                    <li key={item.href}>
-                      <Link
-                        href={item.href}
-                        title={collapsed ? item.label : undefined}
-                        aria-current={active ? "page" : undefined}
-                        className={cn(
-                          "mx-2 flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[14px]",
-                          active ? "bg-sidebar-active text-sidebar-active-fg font-semibold" : "text-sidebar-fg hover:bg-surface-muted",
-                          collapsed && "lg:justify-center lg:px-0",
-                        )}
-                      >
-                        <Icon aria-hidden className={cn("h-4 w-4 shrink-0", active ? "text-primary" : "text-sidebar-muted")} />
-                        <span className={cn("truncate", collapsed && "lg:sr-only")}>{item.label}</span>
-                      </Link>
-                    </li>
-                  );
-                })}
+              <div className={cn("flex items-center gap-2 px-4 pb-1 text-[11px] font-semibold uppercase tracking-wider", collapsed && "lg:sr-only")} style={{ color: g.color }}>
+                <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ background: g.color }} />{g.label}
+                {g.stepper && <span className="ml-auto text-[10px] font-medium normal-case tracking-normal text-sidebar-muted">↓ steeds dieper</span>}
+              </div>
+              <ul className={cn("relative mx-2", g.stepper && !collapsed && "before:absolute before:bottom-4 before:left-[19px] before:top-4 before:w-[2px] before:rounded-full before:bg-[var(--nav-strategy)]/20")}>
+                {g.items.map((item) => (
+                  <li key={item.href}>
+                    {link(item, g)}
+                    {item.children && !collapsed && (
+                      <ul className="mb-1 mt-0.5" aria-label={`${item.label} afzonderlijk`}>
+                        {item.children.map((c) => <li key={c.href}>{link(c, g, true)}</li>)}
+                      </ul>
+                    )}
+                  </li>
+                ))}
               </ul>
             </div>
           ))}
@@ -104,5 +137,5 @@ export function Sidebar({ groups }: { groups: NavGroup[] }) {
 }
 
 function SidebarSpacer({ collapsed }: { collapsed: boolean }) {
-  return <div aria-hidden className={cn("hidden lg:block shrink-0 transition-[width] no-print", collapsed ? "w-[64px]" : "w-[256px]")} />;
+  return <div aria-hidden className={cn("hidden lg:block shrink-0 transition-[width] no-print", collapsed ? "w-[64px]" : "w-[264px]")} />;
 }

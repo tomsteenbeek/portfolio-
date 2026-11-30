@@ -27,6 +27,7 @@ export function ProjectForm({ p, lookups, defaultTopic }: { p?: ProjectRow | nul
             <Field label="Link naar Planner" htmlFor="pj-url" hint="Kopieer de link van het Planner-bord of de taak" error={fieldError(state, "planner_url")} className="md:col-span-2">
               <Input id="pj-url" name="planner_url" type="url" placeholder="https://tasks.office.com/…" defaultValue={v("planner_url")} />
             </Field>
+            <Field label="Team" htmlFor="pj-team"><Select id="pj-team" name="team_id" defaultValue={v("team_id")} placeholder="Nog geen team" options={lookups.teams.map((t) => ({ value: t.id, label: t.name }))} /></Field>
             <Field label="Trekker" htmlFor="pj-lead"><OwnerSelect id="pj-lead" name="lead_name" team={lookups.team} defaultValue={v("lead_name")} /></Field>
             <Field label="Status" htmlFor="pj-status" required><Select id="pj-status" name="status" defaultValue={v("status") || "Gepland"} options={statuses} /></Field>
             <Field label="Startdatum" htmlFor="pj-start" hint="Nodig om op de roadmap te verschijnen"><Input id="pj-start" name="start_date" type="date" defaultValue={v("start_date")} /></Field>

@@ -2,9 +2,11 @@ import { z } from "zod";
 import { withUser, type Db } from "@/lib/db";
 import { requireUser } from "@/lib/auth/current-user";
 import { formObject, run, type ActionResult } from "@/server/action";
+import { PLAN_QUARTERS } from "@/lib/domain";
 
 const uuid = z.string().uuid();
 const text = (max = 10000) => z.string().max(max, "Te lang").nullable().optional();
+export const level = z.preprocess((v) => (v === null || v === undefined || v === "" ? null : Number(v)), z.number().int().min(1).max(5).nullable()).optional();
 
 const topicSchema = z.object({
   title: z.string({ message: "Titel is verplicht" }).min(2, "Titel is verplicht").max(300),
@@ -14,8 +16,14 @@ const topicSchema = z.object({
   scope: text(),
   intended_result: text(),
   remarks: text(),
+  team_id: uuid.nullable().optional(),
+  level_now: level,
+  level_target: level,
+  level_note: text(5000),
+  planned_quarter: z.enum(PLAN_QUARTERS).nullable().optional(),
 });
-const FIELDS = ["title", "pillar_id", "owner_name", "description", "scope", "intended_result", "remarks"] as const;
+const FIELDS = ["title", "pillar_id", "owner_name", "description", "scope", "intended_result", "remarks",
+  "team_id", "level_now", "level_target", "level_note", "planned_quarter"] as const;
 
 async function nextTopicCode(db: Db, pillarId: string) {
   const r = await db.one<{ code: string }>(
@@ -33,6 +41,11 @@ export async function saveTopic(_: ActionResult | null, fd: FormData): Promise<A
     const d = topicSchema.parse(raw);
     return withUser(user.id, async (db) => {
       if (raw.id) {
+        const cur = await db.one<{ pillar_id: string }>(`select pillar_id from topics where id = $1`, [uuid.parse(raw.id)]);
+        if (cur && cur.pillar_id !== d.pillar_id) {
+          const code = await nextTopicCode(db, d.pillar_id);
+          await db.query(`update topics set code = $2 where id = $1`, [raw.id, code]);
+        }
         const r = await db.one<{ id: string }>(`update topics set ${FIELDS.map((f, i) => `${f} = $${i + 2}`).join(", ")} where id = $1 returning id`,
           [uuid.parse(raw.id), ...FIELDS.map((f) => d[f] ?? null)]);
         if (!r) return { ok: false, error: "Onderwerp niet gevonden." };
@@ -64,7 +77,7 @@ export async function inlineUpdateTopic(id: string, field: string, value: string
   });
 }
 
-export async function bulkTopics(ids: string[], op: "owner" | "archive" | "restore", value?: string | null): Promise<ActionResult> {
+export async function bulkTopics(ids: string[], op: "owner" | "archive" | "restore" | "team" | "quarter" | "pillar", value?: string | null): Promise<ActionResult> {
   return run(async () => {
     const user = await requireUser();
     const list = z.array(uuid).min(1, "Selecteer minimaal één onderwerp").parse(ids);
@@ -72,6 +85,17 @@ export async function bulkTopics(ids: string[], op: "owner" | "archive" | "resto
       if (op === "owner") await db.query(`update topics set owner_name = $2 where id = any($1::uuid[])`, [list, value?.trim() || null]);
       if (op === "archive") await db.query(`update topics set archived_at = now() where id = any($1::uuid[])`, [list]);
       if (op === "restore") await db.query(`update topics set archived_at = null where id = any($1::uuid[])`, [list]);
+      if (op === "team") await db.query(`update topics set team_id = $2 where id = any($1::uuid[])`, [list, value ? uuid.parse(value) : null]);
+      if (op === "quarter") await db.query(`update topics set planned_quarter = $2 where id = any($1::uuid[])`, [list, value ? z.enum(PLAN_QUARTERS).parse(value) : null]);
+      if (op === "pillar") {
+        const pid = uuid.parse(value);
+        for (const id of list) {
+          const cur = await db.one<{ pillar_id: string }>(`select pillar_id from topics where id = $1`, [id]);
+          if (!cur || cur.pillar_id === pid) continue;
+          const code = await nextTopicCode(db, pid);
+          await db.query(`update topics set pillar_id = $2, code = $3 where id = $1`, [id, pid, code]);
+        }
+      }
     });
     return { ok: true, message: `${list.length} onderwerp(en) bijgewerkt` };
   });
@@ -120,5 +144,19 @@ export async function deleteView(id: string): Promise<ActionResult> {
     const user = await requireUser();
     await withUser(user.id, (db) => db.query(`delete from saved_views where id = $1`, [uuid.parse(id)]));
     return { ok: true, message: "Weergave verwijderd" };
+  });
+}
+
+/** Onderwerp naar een ander kwartaal schuiven (planningsbord) en de volgorde binnen de kolom vastleggen. */
+export async function planTopic(id: string, quarter: string | null, orderedIds?: string[]): Promise<ActionResult> {
+  return run(async () => {
+    const user = await requireUser();
+    const q = quarter ? z.enum(PLAN_QUARTERS).parse(quarter) : null;
+    const order = z.array(uuid).max(500).optional().parse(orderedIds);
+    await withUser(user.id, (db) => db.batch([
+      { q: `update topics set planned_quarter = $2 where id = $1`, params: [uuid.parse(id), q] },
+      ...(order ?? []).map((t, i) => ({ q: `update topics set sort_order = $2 where id = $1`, params: [t, i] })),
+    ]));
+    return { ok: true, message: q ? `Verschoven naar ${q}` : "Uit de planning gehaald" };
   });
 }

@@ -10,9 +10,9 @@ export default function TopicsPage() {
     const d = await db(async (x) => ({ rows: await listTopics(x), lk: await lookups(x) }));
     return (
       <>
-        <PageHeader title="Onderwerpen" crumbs={[{ label: "Overzicht" }, { label: "Onderwerpen" }]}
+        <PageHeader title="Onderwerpen" crumbs={[{ label: "Pijlers", href: "/pijlers" }, { label: "Onderwerpen" }]}
           description="Alle onderwerpen per pijler. Dit is werk in uitvoering: vul per onderwerp gaandeweg aan wat eronder valt, wat het doel is en wie eigenaar is." />
-        <TopicTable rows={d.rows} lookups={d.lk} initialPillar={sp.get("pillar") ?? undefined} initialQ={sp.get("q") ?? undefined} />
+        <TopicTable rows={d.rows} lookups={d.lk} initialPillar={sp.get("pillar") ?? undefined} initialQ={sp.get("q") ?? undefined} initialTeam={sp.get("team") ?? undefined} />
       </>
     );
   }} />;

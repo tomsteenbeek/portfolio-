@@ -105,6 +105,8 @@ export const REGISTERS: Record<string, RegisterDef> = {
       { name: "pillar_id", label: "Pijler", type: "ref", ref: "pillars", list: true },
       { name: "topic_id", label: "Onderwerp", type: "ref", ref: "topics", list: true, hint: "Optioneel: koppel de KPI aan een specifiek onderwerp." },
       { name: "owner_name", label: "Eigenaar", type: "owner", list: true },
+      { name: "agreement_status", label: "Afstemming", type: "select", options: ["Concept", "In overleg", "Vastgesteld"], required: true, list: true,
+        hint: "Concept = voorstel; In overleg = wordt afgestemd met betrokkenen; Vastgesteld = afgesproken KPI." },
       { name: "unit", label: "Eenheid", type: "text", list: true },
       { name: "direction", label: "Richting", type: "select", options: ["Hoger is beter", "Lager is beter"], required: true },
       { name: "description", label: "Omschrijving", type: "textarea", wide: true },

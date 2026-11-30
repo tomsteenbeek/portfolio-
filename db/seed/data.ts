@@ -451,3 +451,13 @@ export const EXAMPLE_SCENARIOS = [
   { name: "Gewenste organisatie", description: "Organisatie om de ambities van het jaarplan te realiseren." },
   { name: "Ambitieuze toekomstorganisatie", description: "Organisatie voor de volledige meerjarenambitie." },
 ];
+
+/** Teams binnen Digitale Informatie (indeling opdrachtgever, november 2026). Pijlers = waar het team vooral aan werkt. */
+export const TEAMS: { code: string; name: string; icon: string; pillars: number[]; description: string }[] = [
+  { code: "adviseurs-architectuur", name: "Adviseurs en architectuur", icon: "Compass", pillars: [1], description: "Informatieadvies, regie, architectuur, portfolio en leveranciersregie." },
+  { code: "privacy-security", name: "Privacy & security", icon: "ShieldCheck", pillars: [2], description: "Informatiebeveiliging, privacy, ENSIA en continuïteit." },
+  { code: "functioneel-beheer", name: "Functioneel beheer", icon: "AppWindow", pillars: [3, 6], description: "Applicaties, werkplek, koppelingen, formulieren en digitale dienstverlening." },
+  { code: "data-ai", name: "Data en AI", icon: "BrainCircuit", pillars: [4], description: "Datagedreven werken, dataplatform, dashboards en AI." },
+  { code: "div", name: "DIV", icon: "Archive", pillars: [5], description: "Documentaire informatievoorziening, archief en informatiebeheer." },
+  { code: "geo", name: "GEO", icon: "Map", pillars: [7], description: "Basisregistraties, geo-informatie, tekenwerk en Digital Twin." },
+];

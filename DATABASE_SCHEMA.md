@@ -79,6 +79,17 @@ documentopslag), `saved_views` (opgeslagen filterweergaven), `work_sessions` (we
 - `pillars.ambition_q1..q4`: ambitie 2027 per kwartaal.
 - `projects.planner_task_id` (uniek indien gevuld), `planner_url`, `description`.
 
+## Uitbreidingen 0009 (teams, doelen, bronnen)
+
+- `teams` (code, naam, icoon, pijlers); `team_id` op `team_members`, `topics`, `projects`, `goals`.
+- `pillars.level_now/level_target` (+ toelichting) en `topics.level_now/level_target/level_note`: ambitieniveau 1–5.
+- `topics.planned_quarter` (2027-Q1 … 2028 of later) en `topics.sort_order` voor het planningsbord.
+- `strategy_refs`: bronitems uit A3-jaarplan, M&I-rapport en medewerkersinput (soort, code, van/naar, pijlers).
+- `goals` (nummer D-###): meetbare doelstelling met indicator, nulmeting, streefwaarde, termijn, status, KPI;
+  `goal_refs` (bronnen) en `goal_topics` (extra onderwerpen).
+- `member_goals`: per medewerker en doelstelling `can` / `wants`.
+- `kpis.agreement_status`: Concept, In overleg, Vastgesteld.
+
 ## Belangrijke constraints
 
 | Constraint | Doel |

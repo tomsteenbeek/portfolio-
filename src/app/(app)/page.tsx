@@ -19,6 +19,10 @@ import { TeamLoad } from "@/components/dashboard/team-load";
 import { OwnerLabel } from "@/components/team/owner-select";
 import { fmtDate } from "@/lib/format";
 import { SIMPLE_PROJECT_STATUSES } from "@/server/actions/projects";
+import { listGoals, listRefs, teamSummaries } from "@/server/queries/goals";
+import { PillarChip, goalStatusColor } from "@/components/strategy/chips";
+import { NavChip } from "@/components/layout/sidebar";
+import { GOAL_STATUSES } from "@/lib/domain";
 
 const STATUS_COLOR: Record<string, string> = {
   Idee: "var(--own-open)", Gepland: "var(--brand-sky)", "In uitvoering": "var(--brand-primary)", Gepauzeerd: "var(--own-capacity)",
@@ -42,11 +46,11 @@ function Kpi({ icon: Icon, label, value, sub, href, color }: { icon: typeof Tabl
 export default function DashboardPage() {
   return <AsyncPage render={async () => {
     const d = await db(async (x) => {
-      const [settings, pillars, projects, team, kpis] = await Promise.all([
-        getSettings(x), pillarSummaries(x), listProjects(x), listTeam(x),
+      const [settings, pillars, projects, team, refs, goals, teams, kpis] = await Promise.all([
+        getSettings(x), pillarSummaries(x), listProjects(x), listTeam(x), listRefs(x), listGoals(x), teamSummaries(x),
         x.one<{ n: number; measured: number }>(`select count(*)::int as n, count(*) filter (where exists (select 1 from kpi_measurements m where m.kpi_id = k.id))::int as measured from kpis k where k.archived_at is null`),
       ]);
-      return { settings, pillars, projects, team, kpis };
+      return { settings, pillars, projects, team, refs, goals, teams, kpis };
     });
     const own = d.pillars.map(ownershipOf).reduce((a, c) => ({ person: a.person + c.person, capacity: a.capacity + c.capacity, none: a.none + c.none, open: a.open + c.open }),
       { person: 0, capacity: 0, none: 0, open: 0 });
@@ -61,6 +65,8 @@ export default function DashboardPage() {
     const upcoming = dated.filter((p) => p.end_date! >= today).slice(0, 8);
     const pct = topics ? Math.round((own.person / topics) * 100) : 0;
     const activeTeam = d.team.filter((m) => m.is_active);
+    const focus = d.refs.filter((r) => r.kind === "Speerpunt");
+    const goalsMeasurable = d.goals.filter((g) => g.measure?.trim() && g.target?.trim()).length;
 
     return (
       <>
@@ -73,6 +79,33 @@ export default function DashboardPage() {
           <Kpi icon={UserX} label="Geen capaciteit / persoon" value={own.capacity + own.none} sub={`${own.capacity} geen capaciteit · ${own.none} geen persoon`} href="/onderwerpen" color="var(--pillar-5)" />
           <Kpi icon={FolderKanban} label="Projecten & initiatieven" value={open.length} sub={`${running.length} in uitvoering · ${d.kpis?.n ?? 0} KPI's`} href="/projecten" color="var(--pillar-4)" />
         </div>
+
+        {focus.length > 0 && (
+          <section aria-labelledby="speerpunten" className="mt-6">
+            <div className="mb-3 flex items-baseline justify-between"><h2 id="speerpunten" className="text-[15px] font-semibold">Speerpunten 2027</h2>
+              <Link href="/bronnen" className="text-[13px] text-primary hover:underline">A3-jaarplan &amp; M&amp;I</Link></div>
+            <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              {focus.map((f) => {
+                const gs = d.goals.filter((g) => g.refs.some((r) => r.id === f.id));
+                const color = f.pillar_numbers[0] ? `var(--pillar-${f.pillar_numbers[0]})` : "var(--nav-goals)";
+                const tag = /risico/i.test(f.description ?? "") ? "Grootste risico" : /kans/i.test(f.description ?? "") ? "Belangrijkste kans" : "Speerpunt";
+                return (
+                  <li key={f.id} className="relative overflow-hidden rounded-lg border border-line bg-surface p-4 shadow-card">
+                    <span className="absolute inset-y-0 left-0 w-1.5" style={{ background: color }} aria-hidden />
+                    <div className="flex items-center justify-between gap-2"><span className="rounded-full px-2 py-0.5 text-[11px] font-semibold text-white" style={{ background: color }}>{tag}</span>
+                      <span className="flex gap-1">{f.pillar_numbers.map((n) => <PillarChip key={n} n={n} />)}</span></div>
+                    <div className="mt-2 text-[16px] font-semibold leading-snug">{f.title}</div>
+                    {f.description && <p className="mt-1 line-clamp-2 text-[12px] text-muted">{f.description.replace(/^(Grootste risico|Belangrijkste kans)[.:]\s*/i, "")}</p>}
+                    <div className="mt-3 flex h-2 w-full gap-[2px] overflow-hidden rounded-full bg-line" role="img" aria-label={`${gs.length} doelstellingen: ${gs.map((g) => g.status).join(", ")}`}>
+                      {gs.map((g) => <span key={g.id} className="h-full flex-1" style={{ background: goalStatusColor(g.status) }} title={`${g.number} ${g.status}`} />)}
+                    </div>
+                    <Link href={`/bronnen#${encodeURIComponent(f.code)}`} className="mt-1 inline-block text-[12px] text-primary hover:underline">{gs.length} doelstelling(en)</Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
 
         <section aria-labelledby="pijlers" className="mt-6">
           <h2 id="pijlers" className="mb-3 text-[15px] font-semibold">De zeven pijlers</h2>
@@ -112,6 +145,32 @@ export default function DashboardPage() {
             {activeTeam.length === 0
               ? <p className="px-5 py-6 text-sm text-muted">Nog geen teamleden. Voeg ze toe onder <Link className="text-primary hover:underline" href="/team">Team</Link>.</p>
               : <TeamLoad team={d.team} />}
+          </Card>
+        </div>
+
+        <div className="mt-6 grid gap-4 xl:grid-cols-2">
+          <Card>
+            <CardHeader title="Doelstellingen 2027" description={`${d.goals.length} doelstellingen · ${goalsMeasurable} meetbaar`} actions={<Link href="/doelen" className="text-[13px] text-primary hover:underline">Alle doelstellingen</Link>} />
+            <ul className="space-y-2 px-5 pb-5">
+              {GOAL_STATUSES.map((st) => { const n = d.goals.filter((g) => g.status === st).length; return (
+                <li key={st} className="grid grid-cols-[8rem_1fr_2rem] items-center gap-2 text-[13px]">
+                  <span>{st}</span>
+                  <span className="h-3 rounded-r-[4px]" style={{ width: `${(n / Math.max(1, d.goals.length)) * 100}%`, minWidth: n ? 4 : 0, background: goalStatusColor(st) }} title={`${st}: ${n}`} />
+                  <span className="num text-right">{n}</span>
+                </li>); })}
+            </ul>
+          </Card>
+          <Card>
+            <CardHeader title="Teams" actions={<Link href="/teams" className="text-[13px] text-primary hover:underline">Alle teams</Link>} />
+            <ul className="grid gap-2 px-5 pb-5 sm:grid-cols-2">
+              {d.teams.map((t) => (
+                <li key={t.id}><Link href={`/teams/detail?team=${t.code}`} className="flex items-center gap-3 rounded-md border border-line p-2.5 hover:border-line-strong">
+                  <NavChip icon={t.icon} color="var(--nav-teams)" />
+                  <span className="min-w-0 flex-1"><span className="block truncate text-[13px] font-medium">{t.name}</span>
+                    <span className="num block text-[11px] text-muted">{t.members} mensen · {t.topics} onderwerpen · {t.projects_open} projecten · {t.goals} doelen</span></span>
+                </Link></li>
+              ))}
+            </ul>
           </Card>
         </div>
 

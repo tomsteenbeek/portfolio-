@@ -16,8 +16,9 @@ const schema = z.object({
   status: z.enum(SIMPLE_PROJECT_STATUSES),
   start_date: optDate,
   end_date: optDate,
+  team_id: uuid.nullable().optional(),
 }).refine((d) => !d.start_date || !d.end_date || d.end_date >= d.start_date, { message: "Einddatum ligt voor de startdatum", path: ["end_date"] });
-const FIELDS = ["name", "description", "lead_name", "planner_url", "primary_pillar_id", "status", "start_date", "end_date"] as const;
+const FIELDS = ["name", "description", "lead_name", "planner_url", "primary_pillar_id", "status", "start_date", "end_date", "team_id"] as const;
 
 /** Project/initiatief vastleggen; het werk zelf wordt in Planner bijgehouden. */
 export async function saveProject(_: ActionResult | null, fd: FormData): Promise<ActionResult> {

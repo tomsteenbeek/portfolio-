@@ -1,5 +1,6 @@
 "use client";
 import { OwnerLabel } from "@/components/team/owner-select";
+import { LevelBar, TeamChip, goalStatusColor } from "@/components/strategy/chips";
 import Link from "next/link";
 import { z } from "zod";
 import { ExternalLink, Plus } from "lucide-react";
@@ -39,7 +40,10 @@ export default function TopicPage() {
       <>
         <PageHeader title={<><span className="num font-normal text-muted">{t.code}</span> {t.title}</>}
           crumbs={[{ label: "Onderwerpen", href: "/onderwerpen" }, { label: `Pijler ${t.pillar_number}`, href: `/pijlers/detail?nr=${t.pillar_number}` }, { label: t.code }]}
-          meta={<span className="text-[13px] text-muted">Eigenaar: <strong className="text-ink"><OwnerLabel name={t.owner_name} /></strong> · bijgewerkt {fmtDateTime(t.updated_at)}</span>}
+          accent={`var(--pillar-${t.pillar_number})`}
+          meta={<><span className="text-[13px] text-muted">Eigenaar: <strong className="text-ink"><OwnerLabel name={t.owner_name} /></strong></span>
+            <TeamChip name={t.team_name} code={t.team_code} />
+            <span className="text-[13px] text-muted">Planning: <strong className="text-ink">{t.planned_quarter ?? "nog niet ingepland"}</strong> · bijgewerkt {fmtDateTime(t.updated_at)}</span></>}
           actions={<LinkButton href={`${base}&tab=bewerken`} variant="primary">Aanvullen / bewerken</LinkButton>} />
         <TabLinks base={base} active={tab} tabs={[{ key: "overzicht", label: "Overzicht" }, { key: "bewerken", label: "Bewerken" },
           { key: "opmerkingen", label: "Opmerkingen", count: d.comments.length }, { key: "historie", label: "Historie" }]} />
@@ -47,6 +51,8 @@ export default function TopicPage() {
         {tab === "overzicht" && (
           <div className="grid gap-4 lg:grid-cols-[1fr_400px]">
             <Card><CardBody className="space-y-5">
+              <div><h3 className="mb-1 text-[12px] font-medium uppercase tracking-wide text-muted">Ambitieniveau</h3><LevelBar now={t.level_now} target={t.level_target} />
+                {t.level_note && <p className="mt-1 text-[13px] text-muted">{t.level_note}</p>}</div>
               {block("Omschrijving", t.description)}
               {block("Wat valt eronder", t.scope)}
               {block("Doel / beoogd resultaat", t.intended_result)}
@@ -54,6 +60,14 @@ export default function TopicPage() {
               <p className="text-[13px] text-muted">Pijler: <Link className="text-primary hover:underline" href={`/pijlers/detail?nr=${t.pillar_number}`}>{t.pillar_number}. {t.pillar_title}</Link></p>
             </CardBody></Card>
             <div className="space-y-4">
+              <Card><CardHeader title={`Doelstellingen (${d.goals.length})`} actions={<LinkButton size="sm" href="/doelen">Doelstellingen</LinkButton>} />
+                {d.goals.length === 0 ? <p className="px-5 py-4 text-sm text-muted">Nog geen doelstelling gekoppeld.</p> : (
+                  <ul className="divide-y divide-line text-sm">{d.goals.map((g) => (
+                    <li key={g.id} className="flex items-start gap-2 px-5 py-2.5"><span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: goalStatusColor(g.status) }} aria-hidden />
+                      <div className="min-w-0 flex-1"><Link className="font-medium hover:text-primary hover:underline" href={`/doelen/detail?id=${g.id}`}>{g.title}</Link>
+                        <div className="text-[12px] text-muted">{g.measure ? `${g.measure}${g.target ? ` → ${g.target}` : ""}` : "Indicator nog in te vullen"} · {g.due ?? "geen termijn"}</div></div></li>))}</ul>
+                )}
+              </Card>
               <Card><CardHeader title={`KPI's (${d.kpis.length})`} actions={<LinkButton size="sm" href="/kpis"><Plus className="h-4 w-4" aria-hidden />KPI</LinkButton>} />
                 {d.kpis.length === 0 ? <p className="px-5 py-4 text-sm text-muted">Nog geen KPI gekoppeld. Maak een KPI aan en kies dit onderwerp.</p> : (
                   <ul className="divide-y divide-line text-sm">{d.kpis.map((k) => (

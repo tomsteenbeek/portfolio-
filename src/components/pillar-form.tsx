@@ -1,8 +1,8 @@
 "use client";
 import { ActionForm, SubmitButton, fieldError } from "@/components/ui/action-form";
-import { Field, Input, Textarea } from "@/components/ui/field";
+import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { savePillar } from "@/server/actions/pillars";
-import { QUARTERS } from "@/lib/domain";
+import { AMBITION_LEVELS, QUARTERS } from "@/lib/domain";
 
 export function PillarForm({ p, results }: { p: Record<string, unknown> & { id: string }; results: string[] }) {
   const v = (k: string) => (p[k] === null || p[k] === undefined ? "" : String(p[k]));
@@ -14,6 +14,13 @@ export function PillarForm({ p, results }: { p: Record<string, unknown> & { id: 
         <Field label="Korte titel" htmlFor="pl-short"><Input id="pl-short" name="short_title" defaultValue={v("short_title")} /></Field>
         <Field label="Strategische doelstelling" htmlFor="pl-obj" required error={fieldError(state, "objective")} className="md:col-span-2"><Textarea id="pl-obj" name="objective" defaultValue={v("objective")} /></Field>
         <Field label="Omschrijving" htmlFor="pl-desc" className="md:col-span-2"><Textarea id="pl-desc" name="description" defaultValue={v("description")} /></Field>
+        <fieldset className="grid gap-3 rounded-lg border border-line bg-surface-muted/50 p-3 md:col-span-2 md:grid-cols-2">
+          <legend className="px-1 text-sm font-semibold">Ambitieniveau: waar staan we nu, waar willen we naartoe (eind 2027)?</legend>
+          <Field label="Nu" htmlFor="pl-ln"><Select id="pl-ln" name="level_now" defaultValue={v("level_now")} placeholder="Nog niet bepaald" options={AMBITION_LEVELS.map((l) => ({ value: String(l.level), label: `${l.level} · ${l.label}` }))} /></Field>
+          <Field label="Gewenst" htmlFor="pl-lt"><Select id="pl-lt" name="level_target" defaultValue={v("level_target")} placeholder="Nog niet bepaald" options={AMBITION_LEVELS.map((l) => ({ value: String(l.level), label: `${l.level} · ${l.label}` }))} /></Field>
+          <Field label="Waar staan we nu?" htmlFor="pl-lnt"><Textarea id="pl-lnt" name="level_now_text" rows={2} defaultValue={v("level_now_text")} /></Field>
+          <Field label="Waar willen we naartoe?" htmlFor="pl-ltt"><Textarea id="pl-ltt" name="level_target_text" rows={2} defaultValue={v("level_target_text")} /></Field>
+        </fieldset>
         <Field label="Ambitie voor 2027 (samenvatting)" htmlFor="pl-amb" className="md:col-span-2"><Textarea id="pl-amb" name="ambition_year" rows={2} defaultValue={v("ambition_year")} /></Field>
         <fieldset className="grid gap-3 md:col-span-2 md:grid-cols-2">
           <legend className="mb-1 text-sm font-semibold">Ambitie 2027 per kwartaal <span className="font-normal text-muted">(wat is er aan het eind van het kwartaal bereikt?)</span></legend>

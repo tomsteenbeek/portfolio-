@@ -67,3 +67,19 @@ export const OWNER_NO_CAPACITY = "Geen capaciteit (nog niet toe te wijzen)";
 export const OWNER_SPECIAL = [OWNER_NO_PERSON, OWNER_NO_CAPACITY] as const;
 export const TEAM_KINDS = ["Vast", "Inhuur"] as const;
 export const QUARTERS = ["q1", "q2", "q3", "q4"] as const;
+
+/** Ambitieniveau 1–5 (waar staan we nu, waar willen we naartoe). */
+export const AMBITION_LEVELS = [
+  { level: 1, label: "Ad hoc", text: "Basis ontbreekt; werk gebeurt reactief en persoonsafhankelijk." },
+  { level: 2, label: "In opbouw", text: "Eerste afspraken en middelen; nog niet structureel geborgd." },
+  { level: 3, label: "Basis op orde", text: "Processen, rollen en middelen zijn vastgelegd en werken." },
+  { level: 4, label: "Sturend", text: "Er wordt gestuurd op resultaten en continu verbeterd." },
+  { level: 5, label: "Voorlopend", text: "Vernieuwend en wendbaar; anderen leren van ons." },
+] as const;
+
+export const GOAL_KINDS = ["Strategisch", "Team & ontwikkeling"] as const;
+export const GOAL_STATUSES = ["Concept", "Vastgesteld", "Op koers", "Aandacht nodig", "Behaald", "Niet behaald"] as const;
+export const GOAL_DUE = ["2027-Q1", "2027-Q2", "2027-Q3", "2027-Q4", "2027", "2028", "Doorlopend"] as const;
+export const PLAN_QUARTERS = ["2027-Q1", "2027-Q2", "2027-Q3", "2027-Q4", "2028 of later"] as const;
+export const REF_SOURCES = ["A3-jaarplan", "M&I-rapport", "Medewerkersinput"] as const;
+export const KPI_AGREEMENT = ["Concept", "In overleg", "Vastgesteld"] as const;

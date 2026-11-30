@@ -23,6 +23,18 @@ kanban, beheer, import) staan nog op de branch `server-versie`; de databasetabel
 - Projecten uit het I&A-bord (Planner) met `planner_task_id`, zodat een herhaalde import bijwerkt.
 - Visueler dashboard: pijlerkleuren, eigenaarschap per pijler, teambelasting, kwartaalmatrix, status en einddatums.
 
+## Aanpassingen (november 2026, derde ronde)
+
+- Menu herschikt: Strategie (pijlers → onderwerpen → projecten, als genummerde stappen), Doelen & sturing, Teams, Mensen.
+  Elke sectie heeft een eigen kleur en icoon; de paginakop toont automatisch hetzelfde icoon en dezelfde kleur.
+- Teams (migratie 0009) met koppeling van medewerkers, onderwerpen, projecten en doelstellingen.
+- Ambitieniveau 1–5 (nu → gewenst) per pijler en onderwerp; pagina Ambitie met de beweging uit het M&I-rapport.
+- Meetbare doelstellingen (indicator, nulmeting, streefwaarde, termijn, status, KPI) met bronnen (A3, M&I, medewerkersinput)
+  en soort ‘Team & ontwikkeling’ voor POP-gesprekken, opleiding, zichtbaarheid en teamuitje.
+- Bijdragen: per medewerker en doelstelling ‘kan’ en ‘wil’.
+- Planningsbord: onderwerpen per kwartaal schuiven (slepen of keuzelijst); onderwerpen verplaatsen naar een andere pijler (nieuw nummer).
+- KPI's krijgen een afstemmingsstatus (Concept, In overleg, Vastgesteld).
+
 ## Fasering en status (oorspronkelijk)
 
 ### Fase 1 – Fundament ✅

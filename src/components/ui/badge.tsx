@@ -69,6 +69,11 @@ const statusTone: Record<string, Tone> = {
   Bespreking: "warn",
   "Ter goedkeuring": "warn",
   Actief: "primary",
+  "Op koers": "primary",
+  "Aandacht nodig": "warn",
+  Behaald: "ok",
+  "Niet behaald": "bad",
+  "In overleg": "info",
 };
 
 export function StatusBadge({ status }: { status: string | null | undefined }) {

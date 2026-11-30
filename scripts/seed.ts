@@ -17,6 +17,7 @@ import {
   PILLARS,
   PRIORITY_CRITERIA,
   ROLES,
+  TEAMS,
 } from "../db/seed/data";
 
 loadEnv();
@@ -135,6 +136,26 @@ async function main() {
         `insert into settings(key, value, description) values ($1,$2,$3) on conflict (key) do nothing`,
         [key, JSON.stringify(s.value), s.description],
       );
+    }
+    // Teams en (eenmalig) een voorstel-team per onderwerp/project op basis van de hoofdpijler
+    for (const [i, t] of TEAMS.entries()) {
+      await client.query(
+        `insert into teams(code, name, icon, description, pillar_numbers, sort_order) values ($1,$2,$3,$4,$5,$6)
+         on conflict (code) do nothing`,
+        [t.code, t.name, t.icon, t.description, t.pillars, i + 1],
+      );
+    }
+    const teamsDone = await client.query(`select 1 from settings where key = 'seed.teams_toegewezen'`);
+    if (!teamsDone.rows[0]) {
+      for (const t of TEAMS) {
+        await client.query(
+          `update topics set team_id = (select id from teams where code = $1)
+            where team_id is null and pillar_id in (select id from pillars where number = any($2::int[]))`, [t.code, t.pillars]);
+        await client.query(
+          `update projects set team_id = (select id from teams where code = $1)
+            where team_id is null and primary_pillar_id in (select id from pillars where number = any($2::int[]))`, [t.code, t.pillars]);
+      }
+      await client.query(`insert into settings(key, value, description) values ('seed.teams_toegewezen', 'true', 'Eenmalige teamtoewijzing op basis van pijler is uitgevoerd')`);
     }
     // Capaciteitsperiodes 2027–2030
     for (let y = 2027; y <= 2030; y++) {

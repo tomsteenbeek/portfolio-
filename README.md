@@ -13,9 +13,14 @@ Digitale Informatie (gemeente Bodegraven-Reeuwijk).
 | **GitHub Pages** | Toont het dashboard (statische pagina's) op `https://<gebruikersnaam>.github.io/<repository>/` |
 | **Supabase** | PostgreSQL-database; de browser leest en schrijft via twee beveiligde databasefuncties |
 
-**Wat erin zit:** de 7 strategische pijlers met per pijler de onderwerpen (werk in uitvoering, met één eigenaar),
-ambities 2027 per kwartaal, KPI's, en projecten/initiatieven die op het I&A-bord in Planner worden bijgehouden maar hier
-aan pijlers en onderwerpen worden gekoppeld. Daarnaast Team (eigenaren/trekkers en hun belasting), Jaarplan en Roadmap.
+**Wat erin zit** (het menu leest van boven naar beneden en gaat steeds een niveau dieper):
+
+| Menu | Inhoud |
+|---|---|
+| **Strategie** | 1 Pijlers (ambitieniveau nu → gewenst) → 2 Onderwerpen per pijler → 3 Projecten & initiatieven per onderwerp en pijler (uit het I&A-bord in Planner) |
+| **Doelen & sturing** | Meetbare doelstellingen (herleidbaar naar A3-jaarplan, M&I-rapport en medewerkersinput), Ambitie van → naar, KPI's, Planning per kwartaal (onderwerpen schuiven), A3-jaarplan & M&I, Jaarplan, Roadmap |
+| **Teams** | Adviseurs en architectuur, Privacy & security, Functioneel beheer, Data en AI, DIV, GEO: per team mensen, onderwerpen, projecten, doelen en teamresultaten (POP, ontwikkeling, zichtbaarheid, teamuitje) |
+| **Mensen** | Medewerkers (team, eigenaarschap) en Bijdragen: wie kan en wie wil bijdragen aan welke doelstelling |
 
 Er is **geen login en geen rollen**: iedereen werkt als *Team Digitale Informatie*.
 
@@ -67,10 +72,16 @@ demogebruikers. Bij volgende publicaties wordt de database alleen bijgewerkt; jo
 - **Gratis Supabase pauzeert** na een week zonder gebruik. Het dashboard meldt dan dat de database niet bereikbaar is;
   zet het project in Supabase weer aan (*Restore project*). Je gegevens blijven bewaard.
 
-## Teamleden en projecten uit het I&A-bord laden
-Namen staan bewust **niet** in deze (openbare) repository. Ze worden eenmalig in Supabase gezet met een SQL-script
-(*SQL Editor → New query → plakken → Run*). Het script is herhaalbaar: teamleden worden op naam en projecten op
-Planner-taak-id bijgewerkt in plaats van dubbel aangemaakt. Teamleden kun je daarna ook in het scherm *Team* beheren.
+## Teamleden, projecten, doelstellingen en bronnen laden
+Namen en de inhoud van interne documenten (A3-jaarplan, M&I-rapport, medewerkersinput) staan bewust **niet** in deze
+(openbare) repository. Ze worden eenmalig in Supabase gezet met SQL-scripts (*SQL Editor → New query → plakken → Run*):
+
+1. `team-en-projecten.sql`: teamleden en geselecteerde projecten uit het I&A-bord.
+2. `doelen-en-bronnen.sql`: A3-doelen, speerpunten, M&I-bevindingen, van → naar en werkpakketten, thema's uit de
+   medewerkersinput, concept-doelstellingen, team per medewerker en ‘wil bijdragen’.
+
+Beide scripts zijn herhaalbaar (bijwerken in plaats van dubbel aanmaken). Daarna beheer je alles in de schermen.
+De teams zelf (zonder namen) en een eerste team-indeling van onderwerpen en projecten op basis van de pijler komen uit de seed.
 
 > Let op: wat in de database staat is zonder login zichtbaar voor iedereen met de link van de site.
 
