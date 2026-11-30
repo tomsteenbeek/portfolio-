@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Maximize2, Minimize2, X } from "lucide-react";
-import type { MoveRow, PlanContext, ResultRow } from "@/server/queries/results";
+import type { MoveRow, PlanContext, ResultRow, StepRow } from "@/server/queries/results";
 import { RESULT_STATUSES, summarize } from "@/server/queries/results";
 import { addPlanYear } from "@/server/actions/results";
 import { Button } from "@/components/ui/button";
@@ -14,11 +14,13 @@ import { PrintButton } from "@/components/common/print-button";
 import { ResultCard } from "./result-card";
 import { AddResult } from "./quarter-grid";
 import { Achieved } from "./status";
+import { StepCard } from "./steps";
+import { STEP_STATUSES } from "@/lib/domain";
 
 type Row = { key: string; part: string; label: string; sub?: string; href: string; color: string; kind: "strat" | "team" };
 
 /** Jaarplan: resultatenmatrix (pijlers en thema's × Q1–Q4) en kwartaaloverzicht, met filters en presentatieweergave. */
-export function PlanMatrix({ results, moves, ctx, init }: { results: ResultRow[]; moves: MoveRow[]; ctx: PlanContext; init: { year: number; view: string; quarter: number } }) {
+export function PlanMatrix({ results, moves, steps = [], ctx, init }: { results: ResultRow[]; moves: MoveRow[]; steps?: StepRow[]; ctx: PlanContext; init: { year: number; view: string; quarter: number } }) {
   const toast = useToast();
   const [view, setView] = useState(init.view === "kwartaal" ? "kwartaal" : "jaar");
   const [quarter, setQuarter] = useState(init.quarter);
@@ -40,8 +42,12 @@ export function PlanMatrix({ results, moves, ctx, init }: { results: ResultRow[]
     ...ctx.pillars.map((p) => ({ key: p.id, part: `p:${p.id}`, label: `${p.number}. ${p.short_title ?? p.title}`, href: `/pijlers/detail?nr=${p.number}`, color: `var(--pillar-${p.number})`, kind: "strat" as const })),
     ...ctx.themes.map((t) => ({ key: t.id, part: `t:${t.id}`, label: t.name, href: `/teamontwikkeling/thema?code=${t.code}`, color: "var(--nav-people)", kind: "team" as const })),
   ], [ctx]);
-  const owners = useMemo(() => [...new Set(results.map((r) => r.owner_name).filter(Boolean) as string[])].sort((a, b) => a.localeCompare(b, "nl")), [results]);
-  const match = (r: ResultRow) => (!f.team || r.scope_team_id === f.team || r.teams.some((t) => t.id === f.team)) && (!f.owner || r.owner_name === f.owner) && (!f.status || r.status === f.status);
+  const owners = useMemo(() => [...new Set([...results.map((r) => r.owner_name), ...steps.map((x) => x.owner_name)].filter(Boolean) as string[])].sort((a, b) => a.localeCompare(b, "nl")), [results, steps]);
+  // Status "step:<status>" filtert op tussenresultaten; een resultaatstatus toont alleen kwartaalresultaten.
+  const stepStatus = f.status.startsWith("step:") ? f.status.slice(5) : "";
+  const match = (r: ResultRow) => !stepStatus && (!f.team || r.scope_team_id === f.team || r.teams.some((t) => t.id === f.team)) && (!f.owner || r.owner_name === f.owner) && (!f.status || r.status === f.status);
+  const matchStep = (x: StepRow) => (!f.status || x.status === stepStatus) && (!f.owner || x.owner_name === f.owner) && (!f.team || x.owner_team_id === f.team);
+  const stepCell = (row: Row, q: number) => steps.filter((x) => x.year === year && x.quarter === q && matchStep(x) && (row.part.startsWith("p:") ? x.pillar_id === row.key : x.theme_id === row.key));
   const shownRows = rows.filter((row) => (!f.direction || row.kind === f.direction) && (!f.part || row.part === f.part));
   const inYear = results.filter((r) => r.year === year && match(r));
   const cell = (row: Row, q: number) => inYear.filter((r) => r.quarter === q && (row.part.startsWith("p:") ? r.pillar_id === row.key : r.theme_id === row.key));
@@ -55,6 +61,7 @@ export function PlanMatrix({ results, moves, ctx, init }: { results: ResultRow[]
     <label className="flex flex-col gap-0.5 text-[12px] text-muted">{label}
       <select className={cn(inputClass, "h-8 py-0 text-[13px]")} value={f[k]} onChange={(e) => set(k, e.target.value)}>
         <option value="">{all}</option>{opts.map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}
+        {k === "status" && <optgroup label="Tussenresultaten">{STEP_STATUSES.map((x) => <option key={x} value={`step:${x}`}>{x}</option>)}</optgroup>}
       </select>
     </label>
   );
@@ -121,10 +128,11 @@ export function PlanMatrix({ results, moves, ctx, init }: { results: ResultRow[]
                       <Link href={row.href} className={cn("font-medium leading-snug hover:underline", present ? "text-[16px]" : "text-[13px]")}>{row.label}</Link>
                     </div>
                     {[1, 2, 3, 4].map((q) => {
-                      const items = cell(row, q), gh = ghosts(row, q);
+                      const items = cell(row, q), gh = ghosts(row, q), st = stepCell(row, q);
                       return (
                         <div key={q} role="cell" className={cn("group/cell flex min-h-[3.25rem] flex-col gap-1.5 rounded-md border p-1.5", kind === "team" ? "border-[color-mix(in_srgb,var(--nav-people)_25%,var(--border))] bg-[color-mix(in_srgb,var(--nav-people)_4%,var(--surface))]" : "border-line bg-surface")}>
                           {items.map((r) => <ResultCard key={r.id} r={r} ctx={ctx} large={present} />)}
+                          {st.map((x) => <StepCard key={x.id} s={x} ctx={ctx} large={present} />)}
                           {gh.map((m) => <p key={m.id} className="rounded border border-dashed border-line px-2 py-1 text-[11px] text-subtle" title={m.note ?? undefined}>{m.title} → Q{m.to_quarter}{m.to_year !== year ? ` ${m.to_year}` : ""}</p>)}
                           {!present && <AddResult ctx={ctx} defaults={{ part: row.part, period: `${year}-Q${q}` }} label="" compact />}
                         </div>
@@ -146,12 +154,13 @@ export function PlanMatrix({ results, moves, ctx, init }: { results: ResultRow[]
                 <div className="grid">{sectionHeader(kind, 1)}</div>
                 <div className={cn("grid gap-3", present ? "md:grid-cols-2 xl:grid-cols-3" : "sm:grid-cols-2 xl:grid-cols-4")}>
                   {list.map((row) => {
-                    const items = cell(row, quarter);
+                    const items = cell(row, quarter), st = stepCell(row, quarter);
                     return (
                       <div key={row.key} className="flex flex-col gap-1.5 rounded-lg border border-line bg-surface p-3" style={{ boxShadow: `inset 0 3px 0 ${row.color}` }}>
                         <Link href={row.href} className={cn("font-semibold hover:underline", present ? "text-[17px]" : "text-[14px]")}>{row.label}</Link>
                         {items.map((r) => <ResultCard key={r.id} r={r} ctx={ctx} large={present} />)}
-                        {items.length === 0 && <p className="text-[12px] text-subtle">Geen resultaat dit kwartaal</p>}
+                        {st.map((x) => <StepCard key={x.id} s={x} ctx={ctx} large={present} />)}
+                        {items.length === 0 && st.length === 0 && <p className="text-[12px] text-subtle">Geen resultaat dit kwartaal</p>}
                         {!present && <div className="mt-auto pt-1"><AddResult ctx={ctx} defaults={{ part: row.part, period: `${year}-Q${quarter}` }} /></div>}
                       </div>
                     );
@@ -162,7 +171,7 @@ export function PlanMatrix({ results, moves, ctx, init }: { results: ResultRow[]
           })}
         </div>
       )}
-      <p className="mt-4 text-[12px] text-muted">Streef naar één tot drie betekenisvolle resultaten per pijler of thema per kwartaal, alleen waar daar aanleiding en capaciteit voor is. Lege kwartalen zijn toegestaan.</p>
+      <p className="mt-4 text-[12px] text-muted"><span className="mr-1 inline-block rounded border border-dashed border-line px-1">↳</span>Gestippeld = operationeel tussenresultaat (met het bovenliggende meetbare resultaat erbij). Streef naar één tot drie betekenisvolle resultaten per pijler of thema per kwartaal, alleen waar daar aanleiding en capaciteit voor is. Lege kwartalen zijn toegestaan.</p>
     </div>
   );
 }

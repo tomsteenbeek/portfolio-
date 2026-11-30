@@ -1,7 +1,7 @@
 "use client";
 import { AsyncPage } from "@/components/async-page";
 import { db } from "@/lib/auth/current-user";
-import { currentQuarter, listMoves, listResults, planContext } from "@/server/queries/results";
+import { currentQuarter, listMoves, listResults, listSteps, planContext } from "@/server/queries/results";
 import { PageHeader } from "@/components/ui/page-header";
 import { PlanMatrix } from "@/components/results/plan-matrix";
 
@@ -11,7 +11,7 @@ export default function AnnualPlanPage() {
     const d = await db(async (x) => {
       const ctx = await planContext(x);
       const year = Number(sp.get("jaar")) || ctx.activeYear;
-      return { ctx, year, results: await listResults(x, year), moves: await listMoves(x, year) };
+      return { ctx, year, results: await listResults(x, year), moves: await listMoves(x, year), steps: await listSteps(x, year) };
     });
     const m = /^(\d{4})-Q([1-4])$/.exec(sp.get("kwartaal") ?? "");
     const cur = currentQuarter();
@@ -20,7 +20,7 @@ export default function AnnualPlanPage() {
     return (
       <>
         <PageHeader title={`Jaarplan ${year}`} description="Welke resultaten willen we wanneer behalen? Strategische ontwikkeling en team- en afdelingsontwikkeling in één overzicht. Klik op een resultaat om het bij te werken." />
-        <PlanMatrix results={d.results} moves={d.moves} ctx={d.ctx} init={{ year, view: sp.get("weergave") ?? "jaar", quarter }} />
+        <PlanMatrix results={d.results} moves={d.moves} steps={d.steps} ctx={d.ctx} init={{ year, view: sp.get("weergave") ?? "jaar", quarter }} />
       </>
     );
   }} />;

@@ -90,6 +90,14 @@ documentopslag), `saved_views` (opgeslagen filterweergaven), `work_sessions` (we
 - `member_goals`: per medewerker en doelstelling `can` / `wants`.
 - `kpis.agreement_status`: Concept, In overleg, Vastgesteld.
 
+## Uitbreidingen 0014 (operationele tussenresultaten)
+
+- `goal_steps`: optionele concrete opleveringen onder een meetbaar resultaat (`goal_id`), één niveau diep.
+  Velden: `title`, `owner_name` (eigen eigenaar, los van het meetbare resultaat), `year`, `quarter` (null = nog niet gepland),
+  `status` (Niet gestart / In uitvoering / Afgerond, synchroon met `STEP_STATUSES`), `note`.
+- Verwijderen in de interface = `archived_at` zetten. Afronden van alle tussenresultaten zet het meetbare resultaat niet automatisch op behaald.
+- RLS en audittrigger zoals de overige jaarplantabellen.
+
 ## Uitbreidingen 0013 (bronnen per ontwikkelthema)
 
 - `strategy_refs.theme_codes` (text[]): koppelt A3- en M&I-bronitems aan ontwikkelthema's (T1 … T6), zodat de themapagina

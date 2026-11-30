@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { AsyncPage, notFound } from "@/components/async-page";
 import { db } from "@/lib/auth/current-user";
-import { getObjectiveDetail, listMoves, listResults, planContext } from "@/server/queries/results";
+import { getObjectiveDetail, listMeasurables, listMoves, listResults, planContext } from "@/server/queries/results";
 import { PageHeader } from "@/components/ui/page-header";
 import { Dialog } from "@/components/ui/dialog";
 import { StatusBadge } from "@/components/ui/badge";
@@ -21,8 +21,9 @@ export default function ObjectivePage() {
       const det = await getObjectiveDetail(x, id!);
       if (!det) return null;
       const ctx = await planContext(x);
-      const [results, moves] = await Promise.all([listResults(x), listMoves(x, ctx.activeYear)]);
-      return { ...det, ctx, results: results.filter((r) => r.objective_id === id), moves: moves.filter((m) => results.some((r) => r.id === m.result_id && r.objective_id === id)) };
+      const [results, moves, ms] = await Promise.all([listResults(x), listMoves(x, ctx.activeYear),
+        listMeasurables(x, det.o.theme_id ? { themeId: det.o.theme_id } : { pillarId: det.o.pillar_id ?? undefined })]);
+      return { ...det, ctx, measurables: ms.filter((m) => m.objective_id === id), results: results.filter((r) => r.objective_id === id), moves: moves.filter((m) => results.some((r) => r.id === m.result_id && r.objective_id === id)) };
     });
     if (!d) notFound();
     const { o } = d;
@@ -45,7 +46,7 @@ export default function ObjectivePage() {
             <dd className="mt-1">{isTeam ? <Link href={`/teamontwikkeling/thema?code=${o.theme_code}`} className="hover:underline">{o.theme_name}</Link> : <Link href={`/pijlers/detail?nr=${o.pillar_number}`} className="hover:underline">{o.pillar_number}. {o.pillar_title}</Link>}</dd></div>
         </dl>
         <h2 className="mb-2 text-[16px] font-semibold">Resultaten per kwartaal {year}</h2>
-        <QuarterGrid results={d.results} moves={d.moves} year={year} ctx={d.ctx} part={isTeam ? `t:${o.theme_id}` : `p:${o.pillar_id}`} objectiveId={o.id} />
+        <QuarterGrid results={d.results} moves={d.moves} year={year} ctx={d.ctx} part={isTeam ? `t:${o.theme_id}` : `p:${o.pillar_id}`} objectiveId={o.id} measurables={d.measurables} />
         {(d.topics.length > 0 || d.goals.length > 0) && (
           <details className="mt-5 rounded-lg border border-line bg-surface">
             <summary className="cursor-pointer px-5 py-3 font-medium">Verdieping <span className="font-normal text-muted">({d.topics.length} onderwerpen, {d.goals.length} meetbare resultaten)</span></summary>
