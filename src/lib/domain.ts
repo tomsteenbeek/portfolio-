@@ -83,3 +83,23 @@ export const GOAL_DUE = ["2027-Q1", "2027-Q2", "2027-Q3", "2027-Q4", "2027", "20
 export const PLAN_QUARTERS = ["2027-Q1", "2027-Q2", "2027-Q3", "2027-Q4", "2028 of later"] as const;
 export const REF_SOURCES = ["A3-jaarplan", "M&I-rapport", "Medewerkersinput"] as const;
 export const KPI_AGREEMENT = ["Concept", "In overleg", "Vastgesteld"] as const;
+
+/** Centraal portfolio: prioriteit, uitvoeringsstatus en gezondheid zijn drie afzonderlijke eigenschappen. */
+export const PRIORITIES = ["Now", "Next", "Later", "On hold", "Afgerond", "Niet uitvoeren"] as const;
+export const PRIORITY_INFO: Record<string, string> = {
+  Now: "Hier wordt aan gewerkt; capaciteit is beschikbaar gesteld.",
+  Next: "Geprioriteerd als eerstvolgende, nog niet gestart.",
+  Later: "Relevant, maar nog geen capaciteit of planning.",
+  "On hold": "Tijdelijk gepauzeerd.",
+  Afgerond: "Het beoogde resultaat is gerealiseerd.",
+  "Niet uitvoeren": "Bewust besloten dit niet te doen.",
+};
+export const HEALTH = ["groen", "oranje", "rood", "grijs"] as const;
+export const HEALTH_LABEL: Record<string, string> = { groen: "Op koers", oranje: "Aandacht vereist", rood: "Bijsturing of besluit nodig", grijs: "Nog niet beoordeeld" };
+export const RIT_TYPES = ["Run", "Improve", "Transform"] as const;
+export const WORK_TYPE_INFO: Record<string, string> = {
+  Run: "Regulier beheer, continuïteit, ondersteuning en onderhoud.",
+  Improve: "Verbeteren van bestaande processen, dienstverlening en systemen.",
+  Transform: "Strategische vernieuwing, digitalisering, data & AI en organisatieverandering.",
+};
+export const OBJECTIVE_DUE = ["2027-Q1", "2027-Q2", "2027-Q3", "2027-Q4", "2027", "2028", "2029", "Doorlopend"] as const;

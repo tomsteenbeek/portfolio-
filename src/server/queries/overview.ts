@@ -41,9 +41,9 @@ export async function pillarDetail(db: Db, number: number) {
   const p = await db.one<{ id: string; number: number; title: string; short_title: string | null; description: string | null; objective: string;
     ambition_year: string | null; ambition_multi_year: string | null; updated_at: string;
     ambition_q1: string | null; ambition_q2: string | null; ambition_q3: string | null; ambition_q4: string | null;
-    level_now: number | null; level_target: number | null; level_now_text: string | null; level_target_text: string | null }>(
+    level_now: number | null; level_target: number | null; level_now_text: string | null; level_target_text: string | null; owner_name: string | null }>(
     `select id, number, title, short_title, description, objective, ambition_year, ambition_multi_year, updated_at,
-            ambition_q1, ambition_q2, ambition_q3, ambition_q4, level_now, level_target, level_now_text, level_target_text
+            ambition_q1, ambition_q2, ambition_q3, ambition_q4, level_now, level_target, level_now_text, level_target_text, owner_name
        from pillars where number = $1`, [number]);
   if (!p) return null;
   const [results, topics, kpis, projects, goals, refs, teams] = await Promise.all([

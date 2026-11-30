@@ -38,6 +38,8 @@ export async function saveProject(_: ActionResult | null, fd: FormData): Promise
         const r = await db.one<{ id: string }>(`insert into projects(${FIELDS.join(",")}) values (${FIELDS.map((_, i) => `$${i + 1}`).join(",")}) returning id`,
           FIELDS.map((f) => d[f] ?? null));
         id = r!.id;
+        await db.query(`update projects set priority = case status when 'In uitvoering' then 'Now' when 'Gepland' then 'Next' when 'Gepauzeerd' then 'On hold'
+                          when 'Afgerond' then 'Afgerond' when 'Geannuleerd' then 'Niet uitvoeren' else 'Later' end where id = $1 and priority is null`, [id]);
       }
       await db.batch([
         { q: `delete from project_pillars where project_id = $1`, params: [id] },

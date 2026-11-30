@@ -123,10 +123,11 @@ export async function saveTeam(_: ActionResult | null, fd: FormData): Promise<Ac
   return run(async () => {
     const user = await requireUser();
     const raw = formObject(fd);
-    const d = z.object({ id: uuid, name: z.string().min(2).max(80), description: t(1000) }).parse(raw);
+    const d = z.object({ id: uuid, name: z.string().min(2).max(80), description: t(1000), expertise: t(1000),
+      wip_limit: z.preprocess((v) => (v == null || v === "" ? null : Number(v)), z.number().int().min(1).max(50).nullable()).optional() }).parse(raw);
     const pillars = fd.getAll("pillar_numbers").map(Number).filter((n) => Number.isInteger(n) && n >= 1 && n <= 99);
-    await withUser(user.id, (db) => db.query(`update teams set name = $2, description = $3, pillar_numbers = $4, updated_at = now() where id = $1`,
-      [d.id, d.name, d.description ?? null, pillars]));
+    await withUser(user.id, (db) => db.query(`update teams set name = $2, description = $3, pillar_numbers = $4, expertise = $5, wip_limit = $6, updated_at = now() where id = $1`,
+      [d.id, d.name, d.description ?? null, pillars, d.expertise ?? null, d.wip_limit ?? null]));
     return { ok: true, message: "Team opgeslagen" };
   });
 }

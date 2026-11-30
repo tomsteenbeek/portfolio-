@@ -23,6 +23,22 @@ kanban, beheer, import) staan nog op de branch `server-versie`; de databasetabel
 - Projecten uit het I&A-bord (Planner) met `planner_task_id`, zodat een herhaalde import bijwerkt.
 - Visueler dashboard: pijlerkleuren, eigenaarschap per pijler, teambelasting, kwartaalmatrix, status en einddatums.
 
+## Herontwerp (november 2026, vierde ronde)
+
+Analyse, ontwerp en voorstel staan in het document *Herontwerp dashboard Digitale Informatie – analyse en plan*.
+Gerealiseerd (migratie 0010, alleen toevoegingen):
+
+- Navigatie in zeven onderdelen + aparte Beheeromgeving; perspectiefkeuze Strategisch / Tactisch / Team.
+- 28 strategische doelstellingen (4 per pijler, akkoord opdrachtgever) met alle 122 onderwerpen gekoppeld; de 41
+  concept-doelstellingen zijn meetbare resultaten onder de doelstellingen (via hun onderwerp).
+- Centraal portfolio met prioriteit (Now/Next/Later/On hold/Afgerond/Niet uitvoeren, eerste waarde afgeleid uit de status),
+  gezondheid met probleem/impact/actie/wie/wanneer en datum laatste beoordeling, focus (max. 5), bijdragende teams, mijlpalen.
+- Integrale roadmap, uniforme pijlerpagina met tabs, teampagina's, capaciteit (ramingen per team/kwartaal/Run-Improve-Transform),
+  managementrapportage, risico- en besluitenregister.
+- Formulieren behouden de invoer na een validatiefout.
+
+Nog open: login en autorisaties (besluit opdrachtgever: voorlopig zonder login), formatieplaatsen invoeren, KPI's opstellen.
+
 ## Aanpassingen (november 2026, derde ronde)
 
 - Menu herschikt: Strategie (pijlers → onderwerpen → projecten, als genummerde stappen), Doelen & sturing, Teams, Mensen.

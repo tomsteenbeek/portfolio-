@@ -461,3 +461,38 @@ export const TEAMS: { code: string; name: string; icon: string; pillars: number[
   { code: "div", name: "DIV", icon: "Archive", pillars: [5], description: "Documentaire informatievoorziening, archief en informatiebeheer." },
   { code: "geo", name: "GEO", icon: "Map", pillars: [7], description: "Basisregistraties, geo-informatie, tekenwerk en Digital Twin." },
 ];
+
+/**
+ * Strategische doelstellingen (niveau 3): 4 per pijler, met de onderwerpen die eronder vallen.
+ * Indeling november 2026, akkoord opdrachtgever. Elk onderwerp hoort bij precies één doelstelling.
+ */
+export const OBJECTIVES: { code: string; pillar: number; title: string; topics: string[] }[] = [
+  { code: "1.A", pillar: 1, title: "Digitalisering wordt gestuurd vanuit een vastgestelde koers en duidelijk eigenaarschap", topics: ["1.01", "1.08", "1.09", "1.12"] },
+  { code: "1.B", pillar: 1, title: "Keuzes over projecten en aanschaf worden integraal gemaakt, op basis van waarde en capaciteit", topics: ["1.04", "1.05", "1.13"] },
+  { code: "1.C", pillar: 1, title: "Het informatielandschap ontwikkelt in samenhang, onder architectuur en met regie op leveranciers", topics: ["1.07", "1.06", "1.11"] },
+  { code: "1.D", pillar: 1, title: "Digitale Informatie is een wendbaar, volwassen en financieel beheerst team", topics: ["1.02", "1.03", "1.10"] },
+  { code: "2.A", pillar: 2, title: "De gemeente voldoet aantoonbaar aan BIO2, NIS2 en ENSIA met een werkend ISMS", topics: ["2.01", "2.02", "2.03", "2.04", "2.13"] },
+  { code: "2.B", pillar: 2, title: "Gegevens en systemen zijn beschermd, worden bewaakt en incidenten worden snel afgehandeld", topics: ["2.05", "2.08", "2.09", "2.10", "2.18"] },
+  { code: "2.C", pillar: 2, title: "Kritieke dienstverlening loopt door of herstelt snel na uitval", topics: ["2.11", "2.12"] },
+  { code: "2.D", pillar: 2, title: "Privacy en veilig gedrag zijn vanzelfsprekend in de hele organisatie", topics: ["2.06", "2.07", "2.14", "2.15", "2.16", "2.17"] },
+  { code: "3.A", pillar: 3, title: "Volledig zicht en grip op assets, applicaties, licenties en certificaten", topics: ["3.01", "3.02", "3.03", "3.10", "3.11", "3.19"] },
+  { code: "3.B", pillar: 3, title: "ICT-dienstverlening verloopt voorspelbaar via vaste ITSM-processen", topics: ["3.04", "3.05", "3.06", "3.07", "3.18"] },
+  { code: "3.C", pillar: 3, title: "Een stabiele, moderne en veilige infrastructuur en werkplek", topics: ["3.08", "3.09", "3.14", "3.17", "3.20"] },
+  { code: "3.D", pillar: 3, title: "Toegang is geautomatiseerd geregeld en beheerkennis is geborgd", topics: ["3.12", "3.13", "3.15", "3.16"] },
+  { code: "4.A", pillar: 4, title: "Een betrouwbare en toekomstbestendige databasis met een geborgd datateam", topics: ["4.02", "4.03", "4.04", "4.05", "4.06", "4.20"] },
+  { code: "4.B", pillar: 4, title: "Besluitvorming en sturing zijn datagedreven", topics: ["4.01", "4.07", "4.08", "4.09", "4.10"] },
+  { code: "4.C", pillar: 4, title: "AI wordt verantwoord, veilig en organisatiebreed toegepast", topics: ["4.11", "4.12", "4.13", "4.14", "4.15", "4.17", "4.18"] },
+  { code: "4.D", pillar: 4, title: "Gemeentelijke processen worden slimmer en efficiënter met data en AI", topics: ["4.16", "4.19"] },
+  { code: "5.A", pillar: 5, title: "De informatiehuishouding voldoet aan Archiefwet en Woo", topics: ["5.01", "5.02", "5.07", "5.13"] },
+  { code: "5.B", pillar: 5, title: "Informatie wordt duurzaam digitaal gearchiveerd en tijdig overgebracht", topics: ["5.03", "5.04", "5.05", "5.06", "5.08"] },
+  { code: "5.C", pillar: 5, title: "Zaakgericht en digitaal samenwerken, met goede dossierkwaliteit", topics: ["5.09", "5.10", "5.11", "5.12"] },
+  { code: "5.D", pillar: 5, title: "Informatievaardige medewerkers en een robuuste DIV-functie", topics: ["5.14", "5.15"] },
+  { code: "6.A", pillar: 6, title: "Inwoners en ondernemers regelen zaken digitaal, eenvoudig en toegankelijk", topics: ["6.01", "6.09", "6.11", "6.13", "6.14", "6.15"] },
+  { code: "6.B", pillar: 6, title: "Aanvragen en formulieren komen automatisch op de juiste plek", topics: ["6.04", "6.05", "6.12", "6.17"] },
+  { code: "6.C", pillar: 6, title: "Processen zijn beschreven, verbeterd en aantoonbaar efficiënter", topics: ["6.02", "6.03", "6.16"] },
+  { code: "6.D", pillar: 6, title: "Sociaal domein en ketenpartners zijn digitaal gekoppeld volgens Common Ground", topics: ["6.06", "6.07", "6.08", "6.10"] },
+  { code: "7.A", pillar: 7, title: "Basisregistraties zijn betrouwbaar, actueel en integraal", topics: ["7.02", "7.03", "7.04", "7.05", "7.08", "7.09"] },
+  { code: "7.B", pillar: 7, title: "Samenwerking in de keten en onder de Omgevingswet verloopt efficiënt", topics: ["7.06", "7.07", "7.13", "7.14"] },
+  { code: "7.C", pillar: 7, title: "Geo-informatie ondersteunt besluitvorming en participatie", topics: ["7.10", "7.11", "7.12", "7.18", "7.19"] },
+  { code: "7.D", pillar: 7, title: "Een toekomstbestendige GEO-functie", topics: ["7.01", "7.15", "7.16", "7.17", "7.20"] },
+];

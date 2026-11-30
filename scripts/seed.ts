@@ -18,6 +18,7 @@ import {
   PRIORITY_CRITERIA,
   ROLES,
   TEAMS,
+  OBJECTIVES,
 } from "../db/seed/data";
 
 loadEnv();
@@ -156,6 +157,30 @@ async function main() {
             where team_id is null and primary_pillar_id in (select id from pillars where number = any($2::int[]))`, [t.code, t.pillars]);
       }
       await client.query(`insert into settings(key, value, description) values ('seed.teams_toegewezen', 'true', 'Eenmalige teamtoewijzing op basis van pijler is uitgevoerd')`);
+    }
+    // Strategische doelstellingen (28) en eenmalig: onderwerpen, meetbare resultaten en projecten koppelen,
+    // en een eerste prioriteit (Now/Next/Later) afleiden uit de uitvoeringsstatus. Bestaande keuzes blijven staan.
+    for (const [i, o] of OBJECTIVES.entries()) {
+      await client.query(
+        `insert into objectives(code, pillar_id, title, sort_order) values ($1, (select id from pillars where number = $2), $3, $4)
+         on conflict (code) do nothing`, [o.code, o.pillar, o.title, i + 1]);
+    }
+    const objDone = await client.query(`select 1 from settings where key = 'seed.doelstellingen_v1'`);
+    if (!objDone.rows[0]) {
+      for (const o of OBJECTIVES) {
+        await client.query(`update topics set objective_id = (select id from objectives where code = $1) where objective_id is null and code = any($2)`, [o.code, o.topics]);
+      }
+      await client.query(`update goals g set objective_id = t.objective_id from topics t where g.topic_id = t.id and g.objective_id is null`);
+      await client.query(
+        `update projects j set objective_id = x.objective_id from (
+           select pt.project_id, (array_agg(t.objective_id order by t.code))[1] as objective_id
+             from project_topics pt join topics t on t.id = pt.topic_id where t.objective_id is not null group by pt.project_id) x
+          where j.id = x.project_id and j.objective_id is null`);
+      await client.query(
+        `update projects set priority = case status when 'In uitvoering' then 'Now' when 'Gepland' then 'Next' when 'Goedgekeurd' then 'Next'
+           when 'Gepauzeerd' then 'On hold' when 'Geblokkeerd' then 'On hold' when 'Afgerond' then 'Afgerond' when 'Geannuleerd' then 'Niet uitvoeren' else 'Later' end
+          where priority is null`);
+      await client.query(`insert into settings(key, value, description) values ('seed.doelstellingen_v1', 'true', 'Eenmalige koppeling doelstellingen en prioriteiten is uitgevoerd')`);
     }
     // Capaciteitsperiodes 2027–2030
     for (let y = 2027; y <= 2030; y++) {

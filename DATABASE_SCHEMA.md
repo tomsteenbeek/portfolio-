@@ -90,6 +90,13 @@ documentopslag), `saved_views` (opgeslagen filterweergaven), `work_sessions` (we
 - `member_goals`: per medewerker en doelstelling `can` / `wants`.
 - `kpis.agreement_status`: Concept, In overleg, Vastgesteld.
 
+## Uitbreidingen 0010 (herontwerp)
+
+- `objectives` (code 1.A … 7.D): strategische doelstellingen met gewenst resultaat, eigenaar, realisatie, status (RAG) en datum laatste beoordeling.
+- `topics.objective_id`, `goals.objective_id`, `projects.objective_id`; `pillars.owner_name`; `teams.expertise`, `teams.wip_limit`.
+- `projects`: `priority`, `work_type` (Run/Improve/Transform), `is_focus`/`focus_order`, `expected_result`, gezondheid (`health` + probleem, impact, actie, eigenaar, uiterlijk, `health_updated_at`).
+- `project_teams` (bijdragende teams), `milestones.achieved_on`/`description`, `capacity_estimates` (team × jaar × kwartaal × soort werk; leeg = onbekend).
+
 ## Belangrijke constraints
 
 | Constraint | Doel |

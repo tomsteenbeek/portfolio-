@@ -1,10 +1,11 @@
 /**
- * Navigatie. Leesvolgorde van boven naar beneden en steeds een niveau dieper:
- * pijlers → onderwerpen → projecten. Elke groep heeft een eigen kleur; dezelfde kleur
- * en hetzelfde icoon staan in de paginakop, zodat menu en pagina's bij elkaar horen.
+ * Navigatie: zeven hoofdonderdelen en een afzonderlijke beheeromgeving.
+ * Leesvolgorde: Dashboard → Strategie (pijlers → doelstellingen) → Portfolio (projecten) → Roadmap.
+ * Subonderdelen worden pas getoond binnen het actieve onderdeel (progressive disclosure).
+ * `match` = andere paden die bij dit onderdeel horen (detail- en verdiepingspagina's).
  */
-export type NavItem = { label: string; href: string; icon: string; step?: number; hint?: string; dot?: string; children?: NavItem[] };
-export type NavGroup = { label: string; color: string; stepper?: boolean; items: NavItem[] };
+export type NavItem = { label: string; href: string; icon: string; match?: string[]; dot?: string; children?: NavItem[] };
+export type NavGroup = { label: string; color: string; items: NavItem[]; admin?: boolean };
 
 export const PILLAR_NAV = [
   "Regie & organisatie", "Security, privacy & continuïteit", "Digitale basis", "Data & AI", "Informatiebeheer", "Dienstverlening & processen", "GEO",
@@ -22,58 +23,47 @@ export const TEAM_NAV: { code: string; name: string; icon: string }[] = [
 
 export const NAVIGATION: NavGroup[] = [
   {
-    label: "Overzicht", color: "var(--nav-overview)",
-    items: [{ label: "Dashboard", href: "/", icon: "LayoutDashboard" }],
-  },
-  {
-    label: "Strategie", color: "var(--nav-strategy)", stepper: true,
+    label: "Digitale Informatie", color: "var(--brand-primary)",
     items: [
+      { label: "Dashboard", href: "/", icon: "LayoutDashboard" },
       {
-        label: "Pijlers", href: "/pijlers", icon: "Landmark", step: 1, hint: "7 strategische pijlers",
+        label: "Strategie", href: "/strategie", icon: "Landmark", match: ["/pijlers", "/doelstellingen", "/onderwerpen", "/doelen", "/ambitie", "/bronnen"],
         children: PILLAR_NAV.map((l, i) => ({ label: l, href: `/pijlers/detail?nr=${i + 1}`, icon: "Circle", dot: `var(--pillar-${i + 1})` })),
       },
-      { label: "Onderwerpen", href: "/onderwerpen", icon: "Table2", step: 2, hint: "per pijler" },
-      { label: "Projecten & initiatieven", href: "/projecten", icon: "FolderKanban", step: 3, hint: "per onderwerp en pijler" },
+      { label: "Portfolio", href: "/portfolio", icon: "FolderKanban", match: ["/projecten"] },
+      { label: "Roadmap", href: "/roadmap", icon: "GanttChart" },
+      {
+        label: "Teams", href: "/teams", icon: "Users",
+        children: TEAM_NAV.map((t) => ({ label: t.name, href: `/teams/detail?team=${t.code}`, icon: t.icon })),
+      },
+      { label: "Capaciteit", href: "/capaciteit", icon: "Gauge" },
+      { label: "Rapportage", href: "/rapportage", icon: "FileBarChart", match: ["/kpis", "/risicos", "/besluiten", "/jaarplan"] },
     ],
   },
   {
-    label: "Doelen & sturing", color: "var(--nav-goals)",
-    items: [
-      { label: "Doelstellingen", href: "/doelen", icon: "Goal" },
-      { label: "Ambitie: van → naar", href: "/ambitie", icon: "TrendingUp" },
-      { label: "KPI's", href: "/kpis", icon: "Target" },
-      { label: "Planning per kwartaal", href: "/planning", icon: "Columns3" },
-      { label: "A3-jaarplan & M&I", href: "/bronnen", icon: "FileText" },
-      { label: "Jaarplan", href: "/jaarplan", icon: "CalendarRange" },
-      { label: "Roadmap", href: "/roadmap", icon: "Map" },
-    ],
-  },
-  {
-    label: "Teams", color: "var(--nav-teams)",
-    items: TEAM_NAV.map((t) => ({ label: t.name, href: `/teams/detail?team=${t.code}`, icon: t.icon })),
-  },
-  {
-    label: "Mensen", color: "var(--nav-people)",
-    items: [
-      { label: "Medewerkers", href: "/team", icon: "Users" },
-      { label: "Bijdragen: kan & wil", href: "/bijdragen", icon: "HandHeart" },
-    ],
+    label: "Beheer", color: "var(--text-muted)", admin: true,
+    items: [{ label: "Beheeromgeving", href: "/beheer", icon: "Settings2", match: ["/planning", "/team", "/bijdragen", "/zoeken"] }],
   },
 ];
 
 /** Menu-item en groep die bij een pad (en eventuele zoekparameters) horen. */
-export function navFor(pathname: string, search = ""): { item: NavItem; group: NavGroup } | null {
+export function navFor(pathname: string, search = ""): { item: NavItem; group: NavGroup; parent?: NavItem } | null {
   const path = pathname.replace(/\/$/, "") || "/";
   const full = path + (search ? (search.startsWith("?") ? search : `?${search}`) : "");
-  let best: { item: NavItem; group: NavGroup; score: number } | null = null;
-  for (const group of NAVIGATION) {
-    for (const item of [...group.items, ...group.items.flatMap((i) => i.children ?? [])]) {
-      const [p, q] = item.href.split("?");
-      const exact = q ? full === `${p}?${q}` || (full.startsWith(`${p}?`) && full.includes(q)) : false;
-      const prefix = !q && (p === "/" ? path === "/" : path === p || path.startsWith(p + "/"));
-      const score = exact ? 1000 : prefix ? p.length : -1;
-      if (score >= 0 && (!best || score > best.score)) best = { item, group, score };
+  let best: { item: NavItem; group: NavGroup; parent?: NavItem; score: number } | null = null;
+  const consider = (item: NavItem, group: NavGroup, parent?: NavItem) => {
+    const [p, q] = item.href.split("?");
+    let score = -1;
+    if (q) { if (full.startsWith(`${p}?`) && new URLSearchParams(search).toString().split("&").includes(q)) score = 1000; }
+    else {
+      for (const m of [p, ...(item.match ?? [])]) {
+        const hit = m === "/" ? path === "/" : path === m || path.startsWith(m + "/");
+        if (hit) score = Math.max(score, m.length);
+      }
     }
-  }
-  return best && { item: best.item, group: best.group };
+    if (score >= 0 && (!best || score > best.score)) best = { item, group, parent, score };
+  };
+  for (const group of NAVIGATION) for (const item of group.items) { consider(item, group); for (const c of item.children ?? []) consider(c, group, item); }
+  const b = best as { item: NavItem; group: NavGroup; parent?: NavItem } | null;
+  return b && { item: b.item, group: b.group, parent: b.parent };
 }

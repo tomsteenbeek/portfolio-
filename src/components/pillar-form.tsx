@@ -2,15 +2,18 @@
 import { ActionForm, SubmitButton, fieldError } from "@/components/ui/action-form";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { savePillar } from "@/server/actions/pillars";
+import { OwnerSelect } from "@/components/team/owner-select";
+import type { TeamOption } from "@/server/queries/team";
 import { AMBITION_LEVELS, QUARTERS } from "@/lib/domain";
 
-export function PillarForm({ p, results }: { p: Record<string, unknown> & { id: string }; results: string[] }) {
+export function PillarForm({ p, results, team = [] }: { p: Record<string, unknown> & { id: string }; results: string[]; team?: TeamOption[] }) {
   const v = (k: string) => (p[k] === null || p[k] === undefined ? "" : String(p[k]));
   return (
     <ActionForm action={savePillar} success="Pijler opgeslagen" className="grid gap-4 md:grid-cols-2">
       {(state) => (<>
         <input type="hidden" name="id" value={p.id} />
         <Field label="Titel" htmlFor="pl-title" required error={fieldError(state, "title")}><Input id="pl-title" name="title" defaultValue={v("title")} required /></Field>
+        <Field label="Verantwoordelijke voor de pijler" htmlFor="pl-owner"><OwnerSelect id="pl-owner" name="owner_name" team={team} defaultValue={v("owner_name")} /></Field>
         <Field label="Korte titel" htmlFor="pl-short"><Input id="pl-short" name="short_title" defaultValue={v("short_title")} /></Field>
         <Field label="Strategische doelstelling" htmlFor="pl-obj" required error={fieldError(state, "objective")} className="md:col-span-2"><Textarea id="pl-obj" name="objective" defaultValue={v("objective")} /></Field>
         <Field label="Omschrijving" htmlFor="pl-desc" className="md:col-span-2"><Textarea id="pl-desc" name="description" defaultValue={v("description")} /></Field>

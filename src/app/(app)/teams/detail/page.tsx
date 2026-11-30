@@ -1,123 +1,100 @@
 "use client";
 import Link from "next/link";
-import { ExternalLink, Plus } from "lucide-react";
 import { AsyncPage, notFound } from "@/components/async-page";
 import { db } from "@/lib/auth/current-user";
-import { goalLookups, teamDetail } from "@/server/queries/goals";
+import { teamDetail } from "@/server/queries/goals";
+import { listObjectives, listPortfolio } from "@/server/queries/portfolio";
 import { lookups } from "@/server/queries/topics";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
 import { StatusBadge } from "@/components/ui/badge";
-import { LinkButton } from "@/components/ui/button";
-import { GoalForm } from "@/components/goals/goal-form";
 import { TeamForm } from "@/components/team/team-form";
-import { LevelBar, Measurable, PillarChip, goalStatusColor } from "@/components/strategy/chips";
+import { Health, NextMilestone, Priority } from "@/components/portfolio/status";
 import { OwnerLabel } from "@/components/team/owner-select";
 import { fmtDate } from "@/lib/format";
 
+/** Teampagina: doel, expertise, doelstellingen, actieve en eerstvolgende projecten, resultaten en capaciteit. */
 export default function TeamDetailPage() {
   return <AsyncPage render={async (sp) => {
     const code = sp.get("team");
     if (!code) notFound();
     const d = await db(async (x) => {
-      const [t, lk, gl] = await Promise.all([teamDetail(x, code!), lookups(x), goalLookups(x)]);
-      return { t, lk, gl };
+      const t = await teamDetail(x, code!);
+      if (!t) return null;
+      const [portfolio, objectives, lk, extra, cap, achieved] = await Promise.all([
+        listPortfolio(x), listObjectives(x), lookups(x),
+        x.one<{ expertise: string | null; wip_limit: number | null }>(`select expertise, wip_limit from teams where id = $1`, [t.team.id]),
+        x.query<{ work_type: string; available: number | null; required: number | null }>(
+          `select work_type, sum(available_fte) as available, sum(required_fte) as required from capacity_estimates
+            where team_id = $1 and year = 2027 group by work_type`, [t.team.id]),
+        x.query<{ id: string; title: string; achieved_on: string; project_id: string; project_name: string }>(
+          `select m.id, m.title, coalesce(m.achieved_on, m.due_date) as achieved_on, j.id as project_id, j.name as project_name
+             from milestones m join projects j on j.id = m.project_id
+            where m.status = 'Behaald' and (j.team_id = $1 or exists (select 1 from project_teams pt where pt.project_id = j.id and pt.team_id = $1))
+            order by achieved_on desc limit 6`, [t.team.id]),
+      ]);
+      return { ...t, portfolio, objectives, lk, extra, cap, achieved };
     });
-    if (!d.t) notFound();
-    const { team, members, topics, projects, goals } = d.t!;
-    const open = projects.filter((p) => !["Afgerond", "Geannuleerd"].includes(p.status));
-    const strategic = goals.filter((g) => g.kind === "Strategisch");
-    const dev = goals.filter((g) => g.kind !== "Strategisch");
-    const goalItem = (g: (typeof goals)[number]) => (
-      <li key={g.id} className="flex items-start gap-2 px-5 py-2.5">
-        <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: goalStatusColor(g.status) }} aria-hidden />
-        <div className="min-w-0 flex-1">
-          <Link href={`/doelen/detail?id=${g.id}`} className="font-medium hover:text-primary hover:underline">{g.title}</Link>
-          <div className="text-[12px] text-muted">{g.measure ? `${g.measure}${g.target ? ` → ${g.target}` : ""}` : "Indicator nog in te vullen"} · {g.due ?? "geen termijn"}</div>
-        </div>
-        <PillarChip n={g.pillar_number} />
-        <Measurable measure={g.measure} target={g.target} />
-      </li>
+    if (!d) notFound();
+    const { team } = d;
+    const own = d.portfolio.filter((p) => p.team_id === team.id);
+    const contrib = d.portfolio.filter((p) => p.contributing_teams.some((c) => c.id === team.id));
+    const now = own.filter((p) => p.priority === "Now"), next = own.filter((p) => p.priority === "Next");
+    const objIds = new Set([...own, ...contrib].filter((p) => ["Now", "Next"].includes(p.priority ?? "")).map((p) => p.objective_id).filter(Boolean));
+    const objectives = d.objectives.filter((o) => objIds.has(o.id));
+    const done = own.filter((p) => p.priority === "Afgerond").slice(0, 5);
+    const vast = d.members.filter((m) => m.kind === "Vast").length, inhuur = d.members.length - vast;
+    const wip = d.extra?.wip_limit ?? null;
+    const table = (rows: typeof own, label: string) => rows.length === 0 ? <p className="px-5 pb-4 text-sm text-muted">Geen.</p> : (
+      <table className="w-full text-[13px]"><caption className="sr-only">{label}</caption>
+        <thead className="bg-surface-muted text-left text-[12px] text-muted"><tr><th className="px-5 py-2 font-medium">Project</th><th className="px-3 py-2 font-medium">Projecteigenaar</th><th className="px-3 py-2 font-medium">Gezondheid</th><th className="px-3 py-2 font-medium">Eerstvolgende mijlpaal</th></tr></thead>
+        <tbody>{rows.map((p) => (
+          <tr key={p.id} className="border-t border-line"><td className="px-5 py-2"><Link href={`/projecten/detail?id=${p.id}`} className="font-medium hover:underline">{p.name}</Link>
+            {p.team_id !== team.id && <span className="block text-[12px] text-muted">Bijdragend; verantwoordelijk: {p.team_name ?? "onbekend"}</span>}</td>
+            <td className="px-3 py-2"><OwnerLabel name={p.lead_name} empty="–" /></td><td className="px-3 py-2"><Health value={p.health} short /></td><td className="px-3 py-2"><NextMilestone m={p.next_milestone} /></td></tr>))}</tbody>
+      </table>
     );
     return (
       <>
-        <PageHeader title={team.name} description={team.description ?? undefined} crumbs={[{ label: "Teams" }, { label: team.name }]}
-          meta={<span className="inline-flex items-center gap-1.5 text-[13px] text-muted">Werkt vooral aan pijler {team.pillar_numbers.map((n) => <PillarChip key={n} n={n} />)}</span>}
-          actions={<Dialog trigger="Team bewerken" title={`${team.name} bewerken`} wide><TeamForm t={team} pillars={d.lk.pillars} /></Dialog>} />
-
-        <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
-          {[["Medewerkers", members.length, "/team"], ["Onderwerpen", topics.length, `/onderwerpen?team=${team.code}`], ["Open projecten", open.length, "/projecten"], ["Doelstellingen", goals.length, `/doelen?team=${team.code}`]].map(([l, n, h]) => (
-            <Link key={l as string} href={h as string} className="rounded-lg border border-line bg-surface px-4 py-3 shadow-card hover:border-line-strong">
-              <div className="text-[12px] font-medium uppercase tracking-wide text-muted">{l}</div><div className="num text-[24px] font-semibold">{n}</div>
-            </Link>
-          ))}
+        <PageHeader eyebrow="Team" title={team.name} description={team.description ?? undefined}
+          crumbs={[{ label: "Teams", href: "/teams" }, { label: team.name }]}
+          actions={<Dialog trigger="Bewerken" triggerVariant="ghost" title={`${team.name} bewerken`} wide><TeamForm t={{ ...team, ...d.extra }} pillars={d.lk.pillars} /></Dialog>} />
+        <div className="mb-6 grid gap-3 sm:grid-cols-4">
+          <div className="rounded-lg border border-line bg-surface p-4 sm:col-span-2"><div className="text-[12px] font-medium text-muted">Expertise</div><div className="mt-1 text-sm">{d.extra?.expertise ?? <span className="text-subtle">Nog te beschrijven</span>}</div></div>
+          <div className="rounded-lg border border-line bg-surface p-4"><div className="text-[12px] font-medium text-muted">Actieve projecten</div>
+            <div className="num text-[24px] font-semibold">{now.length}{wip != null && <span className="text-[14px] font-normal text-muted"> / max {wip}</span>}</div>
+            {wip != null && now.length > wip && <div className="text-[12px] font-medium text-bad">Meer dan het afgesproken maximum</div>}</div>
+          <div className="rounded-lg border border-line bg-surface p-4"><div className="text-[12px] font-medium text-muted">Capaciteit 2027</div>
+            <div className="mt-1 text-[13px]">{d.members.length} teamleden ({vast} vast, {inhuur} inhuur)</div>
+            <div className="text-[12px] text-muted">{d.cap.length ? d.cap.map((c) => `${c.work_type}: ${c.available ?? "?"} fte`).join(" · ") : "Geraamde fte nog niet ingevuld"}</div>
+            <Link href="/capaciteit" className="text-[12px] text-primary hover:underline">Naar capaciteit</Link></div>
         </div>
 
-        <div className="grid gap-4 xl:grid-cols-2">
-          <Card>
-            <CardHeader title={`Doelstellingen (${strategic.length})`} description="Strategische resultaten waar dit team aan werkt"
-              actions={<Dialog trigger={<><Plus className="h-4 w-4" aria-hidden />Doel</>} triggerSize="sm" title="Doelstelling toevoegen" wide><GoalForm lookups={d.lk} gl={d.gl} defaults={{ team_id: team.id }} /></Dialog>} />
-            {strategic.length ? <ul className="divide-y divide-line text-sm">{strategic.map(goalItem)}</ul> : <p className="px-5 pb-4 text-sm text-muted">Nog geen doelstellingen voor dit team.</p>}
-          </Card>
-          <Card>
-            <CardHeader title={`Team & ontwikkeling (${dev.length})`} description="POP-gesprekken, persoonlijke ontwikkeling, zichtbaarheid, teamuitje"
-              actions={<Dialog trigger={<><Plus className="h-4 w-4" aria-hidden />Teamresultaat</>} triggerSize="sm" title="Teamresultaat toevoegen" wide><GoalForm lookups={d.lk} gl={d.gl} defaults={{ team_id: team.id, kind: "Team & ontwikkeling" }} /></Dialog>} />
-            {dev.length ? <ul className="divide-y divide-line text-sm">{dev.map(goalItem)}</ul> : <p className="px-5 pb-4 text-sm text-muted">Nog geen teamresultaten. Teambrede resultaten staan bij <Link href="/doelen?soort=Team%20%26%20ontwikkeling" className="text-primary hover:underline">Doelstellingen</Link>.</p>}
-          </Card>
+        <div className="grid gap-4 lg:grid-cols-2">
+          <Card className="lg:col-span-2"><CardHeader title={`Actieve projecten (${now.length})`} description="Verantwoordelijk team; projecten waaraan het team bijdraagt staan eronder" />
+            {table([...now, ...contrib.filter((p) => p.priority === "Now")], "Actieve projecten")}</Card>
+          <Card><CardHeader title={`Eerstvolgende projecten (${next.length})`} />{table(next, "Eerstvolgende projecten")}</Card>
+          <Card><CardHeader title="Gekoppelde strategische doelstellingen" />
+            <ul className="divide-y divide-line px-5 pb-3 text-sm">{objectives.map((o) => (
+              <li key={o.id} className="flex items-start justify-between gap-3 py-2"><Link href={`/doelstellingen/detail?id=${o.id}`} className="hover:underline"><span className="num text-muted">{o.code}</span> {o.title}</Link><Health value={o.health} short /></li>))}
+              {objectives.length === 0 && <li className="py-3 text-muted">Nog geen actieve projecten gekoppeld aan doelstellingen.</li>}</ul></Card>
+          <Card className="lg:col-span-2"><CardHeader title="Belangrijkste resultaten" />
+            <ul className="divide-y divide-line px-5 pb-3 text-sm">
+              {d.achieved.map((a) => <li key={a.id} className="flex justify-between gap-3 py-2"><span>{a.title} <Link href={`/projecten/detail?id=${a.project_id}`} className="text-[12px] text-muted hover:underline">· {a.project_name}</Link></span><span className="text-[12px] text-muted">{fmtDate(a.achieved_on)}</span></li>)}
+              {done.map((p) => <li key={p.id} className="flex justify-between gap-3 py-2"><Link href={`/projecten/detail?id=${p.id}`} className="hover:underline">{p.name}</Link><Priority value="Afgerond" /></li>)}
+              {d.achieved.length + done.length === 0 && <li className="py-3 text-muted">Nog geen behaalde mijlpalen of afgeronde projecten vastgelegd.</li>}
+            </ul></Card>
         </div>
-
-        <Card className="mt-4">
-          <CardHeader title={`Medewerkers (${members.length})`} />
-          {members.length === 0 ? <p className="px-5 pb-4 text-sm text-muted">Nog niemand aan dit team gekoppeld. Kies het team bij de medewerker (Mensen → Medewerkers).</p> : (
-            <ul className="grid gap-2 px-5 pb-5 sm:grid-cols-2 xl:grid-cols-3">
-              {members.map((m) => (
-                <li key={m.id}><Link href={`/team/detail?id=${m.id}`} className="flex items-center gap-3 rounded-lg border border-line p-3 hover:border-line-strong">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold text-white" style={{ background: "var(--nav-people)" }} aria-hidden>
-                    {m.name.split(" ").filter((w) => /^[A-Z]/.test(w)).slice(0, 2).map((w) => w[0]).join("")}</span>
-                  <span className="min-w-0 flex-1"><span className="block truncate font-medium">{m.name}</span>
-                    <span className="block truncate text-[12px] text-muted">{m.function_title ?? m.kind}</span>
-                    <span className="num block text-[12px] text-muted">{m.topics} onderwerpen · {m.projects} projecten · kan {m.can} · wil {m.wants}</span></span>
-                </Link></li>
-              ))}
-            </ul>
-          )}
-        </Card>
-
-        <div className="mt-4 grid gap-4 xl:grid-cols-2">
-          <Card>
-            <CardHeader title={`Onderwerpen (${topics.length})`} actions={<LinkButton size="sm" href={`/onderwerpen?team=${team.code}`}>Alle tonen</LinkButton>} />
-            <div className="max-h-[28rem] overflow-y-auto">
-              <table className="w-full text-[13px]"><caption className="sr-only">Onderwerpen van {team.name}</caption>
-                <thead className="sticky top-0 bg-surface-muted text-left text-[12px] text-muted"><tr><th className="px-4 py-2 font-medium">Onderwerp</th><th className="px-3 py-2 font-medium">Eigenaar</th><th className="px-3 py-2 font-medium">Niveau</th><th className="px-3 py-2 font-medium">Planning</th></tr></thead>
-                <tbody>{topics.map((t) => (
-                  <tr key={t.id} className="border-t border-line">
-                    <td className="px-4 py-1.5"><span className="mr-1.5 inline-block align-middle"><PillarChip n={t.pillar_number} link={false} /></span><Link href={`/onderwerpen/detail?id=${t.id}`} className="hover:text-primary hover:underline"><span className="num text-muted">{t.code}</span> {t.title}</Link></td>
-                    <td className="px-3 py-1.5"><OwnerLabel name={t.owner_name} empty="–" /></td>
-                    <td className="px-3 py-1.5"><LevelBar now={t.level_now} target={t.level_target} compact /></td>
-                    <td className="num px-3 py-1.5 text-muted">{t.planned_quarter ?? "–"}</td>
-                  </tr>))}</tbody>
-              </table>
-            </div>
-          </Card>
-          <Card>
-            <CardHeader title={`Projecten & initiatieven (${open.length} open)`} />
-            <ul className="max-h-[28rem] divide-y divide-line overflow-y-auto text-sm">
-              {projects.map((p) => (
-                <li key={p.id} className="flex items-center gap-2 px-5 py-2">
-                  <PillarChip n={p.pillar_number} />
-                  <span className="min-w-0 flex-1"><Link href={`/projecten/detail?id=${p.id}`} className="font-medium hover:text-primary hover:underline">{p.name}</Link>
-                    <span className="block text-[12px] text-muted"><OwnerLabel name={p.lead_name} empty="Geen trekker" />{p.end_date ? ` · t/m ${fmtDate(p.end_date)}` : ""}</span></span>
-                  {p.planner_url && <a href={p.planner_url} target="_blank" rel="noopener noreferrer" className="text-primary" aria-label={`${p.name} openen in Planner`}><ExternalLink className="h-4 w-4" /></a>}
-                  <StatusBadge status={p.status} />
-                </li>))}
-              {projects.length === 0 && <li className="px-5 py-4 text-muted">Geen projecten gekoppeld.</li>}
-            </ul>
-          </Card>
-        </div>
-        <Card className="mt-4"><CardBody className="text-[13px] text-muted">
-          Onderwerpen en projecten koppel je aan een team via het formulier van het onderwerp/project of met een bulkactie in <Link href="/onderwerpen" className="text-primary hover:underline">Onderwerpen</Link>.
-        </CardBody></Card>
+        <details className="mt-4 rounded-lg border border-line bg-surface shadow-card"><summary className="cursor-pointer px-5 py-3 font-medium">Teamresultaten en samenstelling</summary>
+          <CardBody>
+            <h3 className="mb-1 text-[13px] font-semibold">Team &amp; ontwikkeling</h3>
+            <ul className="mb-3 space-y-1 text-[13px]">{d.goals.filter((g) => g.kind !== "Strategisch").map((g) => <li key={g.id} className="flex justify-between gap-2"><Link href={`/doelen/detail?id=${g.id}`} className="hover:underline">{g.title}</Link><StatusBadge status={g.status} /></li>)}
+              {d.goals.filter((g) => g.kind !== "Strategisch").length === 0 && <li className="text-muted">Geen teamspecifieke resultaten; teambrede resultaten staan bij Strategie → Meetbare resultaten.</li>}</ul>
+            <h3 className="mb-1 text-[13px] font-semibold">Teamleden</h3>
+            <p className="text-[13px] text-muted">{d.members.map((m) => m.name).join(", ") || "Nog niemand gekoppeld (Beheer → Medewerkers)."}</p>
+          </CardBody>
+        </details>
       </>
     );
   }} />;

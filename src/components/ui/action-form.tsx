@@ -1,6 +1,6 @@
 "use client";
 import { refreshData } from "@/lib/refresh";
-import { useActionState, useEffect, useRef, type ReactNode } from "react";
+import { createContext, startTransition, useActionState, useContext, useEffect, useRef, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
@@ -25,7 +25,7 @@ type Props = {
 
 /** Formulier voor server actions met meldingen, foutweergave en optionele bevestiging. */
 export function ActionForm({ action, children, success = "Opgeslagen", className, resetOnSuccess, onSuccess, confirm, id }: Props) {
-  const [state, formAction] = useActionState(action, null);
+  const [state, formAction, pending] = useActionState(action, null);
   const toast = useToast();
   const router = useRouter();
   const ref = useRef<HTMLFormElement>(null);
@@ -51,22 +51,31 @@ export function ActionForm({ action, children, success = "Opgeslagen", className
     <form
       id={id}
       ref={ref}
-      action={formAction}
       className={className}
       noValidate={false}
       onSubmit={(e) => {
-        if (confirm && !window.confirm(confirm)) e.preventDefault();
+        // Zelf indienen i.p.v. via de form-action: React zou het formulier anders na elke poging leegmaken,
+        // ook bij een validatiefout (dan is de invoer kwijt).
+        e.preventDefault();
+        if (confirm && !window.confirm(confirm)) return;
+        const fd = new FormData(e.currentTarget);
+        const submitter = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
+        if (submitter?.name) fd.set(submitter.name, submitter.value);
+        startTransition(() => formAction(fd));
       }}
     >
-      {typeof children === "function" ? children(state) : children}
+      <PendingCtx.Provider value={pending}>{typeof children === "function" ? children(state) : children}</PendingCtx.Provider>
     </form>
   );
 }
 
+const PendingCtx = createContext(false);
+
 export function SubmitButton({ children, variant = "primary", size, className, name, value }: {
   children: ReactNode; variant?: "primary" | "secondary" | "danger" | "ghost" | "subtle"; size?: "sm" | "md"; className?: string; name?: string; value?: string;
 }) {
-  const { pending } = useFormStatus();
+  const { pending: formPending } = useFormStatus();
+  const pending = useContext(PendingCtx) || formPending;
   return (
     <button type="submit" name={name} value={value} disabled={pending} aria-busy={pending} className={buttonClasses(variant, size, className)}>
       {pending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}

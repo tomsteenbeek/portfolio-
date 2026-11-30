@@ -13,16 +13,23 @@ Digitale Informatie (gemeente Bodegraven-Reeuwijk).
 | **GitHub Pages** | Toont het dashboard (statische pagina's) op `https://<gebruikersnaam>.github.io/<repository>/` |
 | **Supabase** | PostgreSQL-database; de browser leest en schrijft via twee beveiligde databasefuncties |
 
-**Wat erin zit** (het menu leest van boven naar beneden en gaat steeds een niveau dieper):
+**Wat erin zit**: één lijn strategie → pijler → doelstelling → project → uitvoering (Planner).
 
 | Menu | Inhoud |
 |---|---|
-| **Strategie** | 1 Pijlers (ambitieniveau nu → gewenst) → 2 Onderwerpen per pijler → 3 Projecten & initiatieven per onderwerp en pijler (uit het I&A-bord in Planner) |
-| **Doelen & sturing** | Meetbare doelstellingen (herleidbaar naar A3-jaarplan, M&I-rapport en medewerkersinput), Ambitie van → naar, KPI's, Planning per kwartaal (onderwerpen schuiven), A3-jaarplan & M&I, Jaarplan, Roadmap |
-| **Teams** | Adviseurs en architectuur, Privacy & security, Functioneel beheer, Data en AI, DIV, GEO: per team mensen, onderwerpen, projecten, doelen en teamresultaten (POP, ontwikkeling, zichtbaarheid, teamuitje) |
-| **Mensen** | Medewerkers (team, eigenaarschap) en Bijdragen: wie kan en wie wil bijdragen aan welke doelstelling |
+| **Dashboard** | Ambitie, 5 kerncijfers, Onze huidige focus (max. 5), 7 pijlers, Managementaandacht, Recente resultaten |
+| **Strategie** | Visie, 7 pijlers, 28 strategische doelstellingen; uniforme pijlerpagina (Overzicht, Doelstellingen, Projecten, Roadmap, Verdieping) |
+| **Portfolio** | Eén portfolio: tabel, prioriteitenbord (Now/Next/Later/On hold/Afgerond/Niet uitvoeren), per pijler, per team, aandacht |
+| **Roadmap** | Projecten en mijlpalen per kwartaal, jaar of meerjarig; groeperen op pijler, team, eigenaar, type werk |
+| **Teams** | Doel, expertise, doelstellingen, actieve en eerstvolgende projecten, resultaten, capaciteit |
+| **Capaciteit** | Formatie, bezetting, geraamde fte per team en kwartaal, verdeling Run/Improve/Transform |
+| **Rapportage** | Managementrapportage (printbaar), KPI's, risico's, besluiten, jaarplan |
+| **Beheer** | Alle invoer: onderwerpen, meetbare resultaten, bronnen, medewerkers, bijdragen, planning |
 
-Er is **geen login en geen rollen**: iedereen werkt als *Team Digitale Informatie*.
+Prioriteit, uitvoeringsstatus en gezondheid (groen/oranje/rood/grijs) zijn aparte eigenschappen. Bovenin kies je het
+perspectief (Strategisch, Tactisch, Team): dat is een weergave, geen beveiliging.
+
+Er is **geen login en geen rollen**: iedereen werkt als *Team Digitale Informatie*. Zie SECURITY.md voor de risico's en het advies om login in te voeren voordat echte gegevens worden gebruikt.
 
 > ⚠️ **Alleen voor demo en eigen gebruik met fictieve of niet-gevoelige gegevens.** Zonder login kan iedereen met de
 > link gegevens bekijken en wijzigen. Zie [SECURITY.md](SECURITY.md). De volledige serverversie (met Entra ID-voorbereiding,
