@@ -1,7 +1,7 @@
 /**
- * Navigatie: zeven hoofdonderdelen en een afzonderlijke beheeromgeving.
- * Leesvolgorde: Dashboard → Strategie (pijlers → doelstellingen) → Portfolio (projecten) → Roadmap.
- * Subonderdelen worden pas getoond binnen het actieve onderdeel (progressive disclosure).
+ * Navigatie van het interactieve jaarplan: zes onderdelen.
+ * Strategische ontwikkeling (Strategie) en team- en afdelingsontwikkeling (Teamontwikkeling) staan gelijkwaardig naast elkaar
+ * en komen samen in het Jaarplan. Projecten en taken staan in Microsoft Planner, niet hier.
  * `match` = andere paden die bij dit onderdeel horen (detail- en verdiepingspagina's).
  */
 export type NavItem = { label: string; href: string; icon: string; match?: string[]; dot?: string; children?: NavItem[] };
@@ -9,16 +9,6 @@ export type NavGroup = { label: string; color: string; items: NavItem[]; admin?:
 
 export const PILLAR_NAV = [
   "Regie & organisatie", "Security, privacy & continuïteit", "Digitale basis", "Data & AI", "Informatiebeheer", "Dienstverlening & processen", "GEO",
-];
-
-/** Teams (codes gelijk aan de tabel teams; zie db/seed/data.ts). */
-export const TEAM_NAV: { code: string; name: string; icon: string }[] = [
-  { code: "adviseurs-architectuur", name: "Adviseurs en architectuur", icon: "Compass" },
-  { code: "privacy-security", name: "Privacy & security", icon: "ShieldCheck" },
-  { code: "functioneel-beheer", name: "Functioneel beheer", icon: "AppWindow" },
-  { code: "data-ai", name: "Data en AI", icon: "BrainCircuit" },
-  { code: "div", name: "DIV", icon: "Archive" },
-  { code: "geo", name: "GEO", icon: "Map" },
 ];
 
 export const NAVIGATION: NavGroup[] = [
@@ -30,19 +20,14 @@ export const NAVIGATION: NavGroup[] = [
         label: "Strategie", href: "/strategie", icon: "Landmark", match: ["/pijlers", "/doelstellingen", "/onderwerpen", "/doelen", "/ambitie", "/bronnen"],
         children: PILLAR_NAV.map((l, i) => ({ label: l, href: `/pijlers/detail?nr=${i + 1}`, icon: "Circle", dot: `var(--pillar-${i + 1})` })),
       },
-      { label: "Portfolio", href: "/portfolio", icon: "FolderKanban", match: ["/projecten"] },
-      { label: "Roadmap", href: "/roadmap", icon: "GanttChart" },
-      {
-        label: "Teams", href: "/teams", icon: "Users",
-        children: TEAM_NAV.map((t) => ({ label: t.name, href: `/teams/detail?team=${t.code}`, icon: t.icon })),
-      },
-      { label: "Capaciteit", href: "/capaciteit", icon: "Gauge" },
-      { label: "Rapportage", href: "/rapportage", icon: "FileBarChart", match: ["/kpis", "/risicos", "/besluiten", "/jaarplan"] },
+      { label: "Teamontwikkeling", href: "/teamontwikkeling", icon: "Sprout" },
+      { label: "Jaarplan", href: "/jaarplan", icon: "CalendarRange" },
+      { label: "Voortgang", href: "/voortgang", icon: "CircleCheckBig", match: ["/kpis"] },
     ],
   },
   {
     label: "Beheer", color: "var(--text-muted)", admin: true,
-    items: [{ label: "Beheeromgeving", href: "/beheer", icon: "Settings2", match: ["/planning", "/team", "/bijdragen", "/zoeken"] }],
+    items: [{ label: "Beheer", href: "/beheer", icon: "Settings2", match: ["/team", "/bijdragen", "/zoeken", "/projecten", "/capaciteit", "/risicos", "/besluiten"] }],
   },
 ];
 

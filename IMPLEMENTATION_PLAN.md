@@ -23,6 +23,19 @@ kanban, beheer, import) staan nog op de branch `server-versie`; de databasetabel
 - Projecten uit het I&A-bord (Planner) met `planner_task_id`, zodat een herhaalde import bijwerkt.
 - Visueler dashboard: pijlerkleuren, eigenaarschap per pijler, teambelasting, kwartaalmatrix, status en einddatums.
 
+## Interactief jaarplan (december 2026, vijfde ronde)
+
+Op verzoek van de opdrachtgever is de applicatie verder vereenvoudigd: geen project- of portfoliobeheer meer, maar sturen op
+resultaten per kwartaal (migratie 0011, alleen toevoegingen).
+
+- Twee gelijkwaardige ontwikkelrichtingen: strategische ontwikkeling (7 pijlers) en team- en afdelingsontwikkeling (6 thema's,
+  beheerbaar; geen achtste pijler). Eén tabel `objectives` en één tabel `quarter_results` voor beide.
+- Kwartaalresultaten met status, succescriteria, verantwoordelijke, betrokken teams, focus (max. 5 per kwartaal) en historie van doorschuiven.
+- Navigatie: Dashboard, Strategie, Teamontwikkeling, Jaarplan, Voortgang, Beheer.
+- Verwijderd uit de gebruikersomgeving: Portfolio, roadmap, teampagina's, rapportage, planning van onderwerpen, het oude
+  jaarplanmodule (versies) en de perspectiefkeuze. Projectgegevens blijven bewaard en zijn als archief bereikbaar in Beheer.
+- Eenmalige omzetting: teamresultaten werden doelstellingen onder een thema; ingevulde kwartaalambities per pijler werden kwartaalresultaten.
+
 ## Herontwerp (november 2026, vierde ronde)
 
 Analyse, ontwerp en voorstel staan in het document *Herontwerp dashboard Digitale Informatie – analyse en plan*.

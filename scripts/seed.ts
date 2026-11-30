@@ -19,6 +19,7 @@ import {
   ROLES,
   TEAMS,
   OBJECTIVES,
+  DEV_THEMES,
 } from "../db/seed/data";
 
 loadEnv();
@@ -181,6 +182,37 @@ async function main() {
            when 'Gepauzeerd' then 'On hold' when 'Geblokkeerd' then 'On hold' when 'Afgerond' then 'Afgerond' when 'Geannuleerd' then 'Niet uitvoeren' else 'Later' end
           where priority is null`);
       await client.query(`insert into settings(key, value, description) values ('seed.doelstellingen_v1', 'true', 'Eenmalige koppeling doelstellingen en prioriteiten is uitgevoerd')`);
+    }
+    // Ontwikkelthema's (teamontwikkeling) en instellingen voor het jaarplan
+    for (const [i, t] of DEV_THEMES.entries()) {
+      await client.query(`insert into dev_themes(code, name, description, sort_order) values ($1,$2,$3,$4) on conflict (code) do nothing`, [t.code, t.name, t.description, i + 1]);
+    }
+    await client.query(`insert into settings(key, value, description) values ('jaarplan.jaren', '[2027]', 'Jaren waarvoor een jaarplan is aangemaakt') on conflict (key) do nothing`);
+    await client.query(`insert into settings(key, value, description) values ('teamontwikkeling.ambitie', '""', 'Overkoepelende ambitie voor team- en afdelingsontwikkeling') on conflict (key) do nothing`);
+    // Eenmalig: bestaande gegevens hergebruiken in de nieuwe structuur (niets wordt verwijderd)
+    const planDone = await client.query(`select 1 from settings where key = 'seed.jaarplan_v1'`);
+    if (!planDone.rows[0]) {
+      // 1. Teamresultaten (soort ‘Team & ontwikkeling’) worden doelstellingen onder een ontwikkelthema
+      const goals = await client.query(`select id, title from goals where kind = 'Team & ontwikkeling' and objective_id is null and archived_at is null order by number`);
+      for (const g of goals.rows as { id: string; title: string }[]) {
+        const lower = g.title.toLowerCase();
+        const theme = DEV_THEMES.find((t) => t.keywords.some((k) => lower.includes(k))) ?? DEV_THEMES[3];
+        const n = await client.query(`select count(*)::int as n from objectives o join dev_themes t on t.id = o.theme_id where t.code = $1`, [theme.code]);
+        const code = `${theme.code}.${String.fromCharCode(65 + n.rows[0].n)}`;
+        const o = await client.query(
+          `insert into objectives(code, theme_id, title, sort_order) select $1, id, $2, 100 + $3 from dev_themes where code = $4
+           on conflict (code) do nothing returning id`, [code, g.title.length >= 5 ? g.title : `${g.title} (team)`, n.rows[0].n, theme.code]);
+        if (o.rows[0]) await client.query(`update goals set objective_id = $2 where id = $1`, [g.id, o.rows[0].id]);
+      }
+      // 2. Ingevulde kwartaalambities per pijler worden kwartaalresultaten in het actieve jaar
+      const yr = await client.query(`select coalesce((select (value#>>'{}')::int from settings where key = 'jaarplan.actief_jaar'), 2027) as y`);
+      for (const q of [1, 2, 3, 4]) {
+        await client.query(
+          `insert into quarter_results(title, description, year, quarter, original_year, original_quarter, pillar_id)
+           select left(ambition_q${q}, 200), ambition_q${q}, $1, ${q}, $1, ${q}, id from pillars
+            where length(trim(coalesce(ambition_q${q}, ''))) >= 3`, [yr.rows[0].y]);
+      }
+      await client.query(`insert into settings(key, value, description) values ('seed.jaarplan_v1', 'true', 'Eenmalige omzetting naar het jaarplan met kwartaalresultaten is uitgevoerd')`);
     }
     // Capaciteitsperiodes 2027–2030
     for (let y = 2027; y <= 2030; y++) {

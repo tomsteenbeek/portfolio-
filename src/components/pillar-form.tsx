@@ -24,13 +24,9 @@ export function PillarForm({ p, results, team = [] }: { p: Record<string, unknow
           <Field label="Waar staan we nu?" htmlFor="pl-lnt"><Textarea id="pl-lnt" name="level_now_text" rows={2} defaultValue={v("level_now_text")} /></Field>
           <Field label="Waar willen we naartoe?" htmlFor="pl-ltt"><Textarea id="pl-ltt" name="level_target_text" rows={2} defaultValue={v("level_target_text")} /></Field>
         </fieldset>
-        <Field label="Ambitie voor 2027 (samenvatting)" htmlFor="pl-amb" className="md:col-span-2"><Textarea id="pl-amb" name="ambition_year" rows={2} defaultValue={v("ambition_year")} /></Field>
-        <fieldset className="grid gap-3 md:col-span-2 md:grid-cols-2">
-          <legend className="mb-1 text-sm font-semibold">Ambitie 2027 per kwartaal <span className="font-normal text-muted">(wat is er aan het eind van het kwartaal bereikt?)</span></legend>
-          {QUARTERS.map((q, i) => (
-            <Field key={q} label={`Q${i + 1} 2027`} htmlFor={`pl-${q}`}><Textarea id={`pl-${q}`} name={`ambition_${q}`} rows={3} defaultValue={v(`ambition_${q}`)} /></Field>
-          ))}
-        </fieldset>
+        <Field label="Strategische ambitie (één of twee zinnen)" htmlFor="pl-amb" className="md:col-span-2"><Textarea id="pl-amb" name="ambition_year" rows={2} defaultValue={v("ambition_year")} /></Field>
+        {/* Kwartaalambities zijn vervangen door kwartaalresultaten in het jaarplan; bestaande tekst blijft bewaard. */}
+        {QUARTERS.map((q) => <input key={q} type="hidden" name={`ambition_${q}`} value={v(`ambition_${q}`)} />)}
         <Field label="Meerjarenambitie" htmlFor="pl-ambm" className="md:col-span-2"><Textarea id="pl-ambm" name="ambition_multi_year" defaultValue={v("ambition_multi_year")} /></Field>
         <Field label="Gewenste resultaten (één per regel)" htmlFor="pl-res" className="md:col-span-2"><Textarea id="pl-res" name="results" rows={6} defaultValue={results.join("\n")} /></Field>
         <div><SubmitButton>Opslaan</SubmitButton></div>

@@ -36,7 +36,7 @@ export default function ProjectPage() {
     return (
       <>
         <PageHeader eyebrow={`Project ${p.number}`} title={p.name} description={p.expected_result ?? p.description ?? undefined} accent={`var(--pillar-${p.pillar_number})`}
-          crumbs={[{ label: "Portfolio", href: "/portfolio" }, { label: p.name.length > 40 ? p.name.slice(0, 40) + "…" : p.name }]}
+          crumbs={[{ label: "Beheer", href: "/beheer" }, { label: "Projecten (archief)", href: "/projecten" }, { label: p.name.length > 40 ? p.name.slice(0, 40) + "…" : p.name }]}
           meta={<><Priority value={p.priority} /><StatusBadge status={p.status} /><Health value={p.health} updated={p.health_updated_at} />
             <span className="text-[12px] text-subtle">{p.health_updated_at ? `status bijgewerkt ${fmtDateTime(p.health_updated_at)}` : "status nog niet beoordeeld"}</span></>}
           actions={<>{p.planner_url && <a href={p.planner_url} target="_blank" rel="noopener noreferrer" className={buttonClasses("primary")}>Openen in Planner<ExternalLink className="h-4 w-4" aria-hidden /></a>}
@@ -79,7 +79,7 @@ export default function ProjectPage() {
               {kv("Pijler", <Link href={`/pijlers/detail?nr=${p.pillar_number}`} className="hover:underline">{p.pillar_number}. {p.pillar_title}</Link>)}
               {kv("Doelstelling", p.objective_id ? <Link href={`/doelstellingen/detail?id=${p.objective_id}`} className="hover:underline">{p.objective_code} {p.objective_title}</Link> : <span className="text-subtle">Nog niet gekoppeld</span>)}
               {kv("Projecteigenaar", <OwnerLabel name={p.lead_name} />)}
-              {kv("Verantwoordelijk team", p.team_name ? <Link href={`/teams/detail?team=${p.team_code}`} className="hover:underline">{p.team_name}</Link> : <span className="text-subtle">Nog niet bepaald</span>)}
+              {kv("Verantwoordelijk team", p.team_name ?? <span className="text-subtle">Nog niet bepaald</span>)}
               {kv("Bijdragende teams", p.contributing_teams.length ? p.contributing_teams.map((t) => t.name).join(", ") : <span className="text-subtle">Geen</span>)}
               {kv("Prioriteit", <span title={PRIORITY_INFO[p.priority ?? ""]}><Priority value={p.priority} /></span>)}
               {kv("Type werk", p.work_type ? <span title={WORK_TYPE_INFO[p.work_type]}>{p.work_type}</span> : <span className="text-subtle">Nog niet ingedeeld</span>)}

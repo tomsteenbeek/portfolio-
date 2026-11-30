@@ -13,7 +13,8 @@ export function PillarChip({ n, link = true, title }: { n: number | null | undef
 }
 
 /** Team met icoon in de teamkleur van het menu. */
-export function TeamChip({ name, code, icon, link = true }: { name: string | null | undefined; code?: string | null; icon?: string | null; link?: boolean }) {
+/** Team met icoon (geen link: teams hebben geen eigen pagina meer; filter in het jaarplan). */
+export function TeamChip({ name, icon }: { name: string | null | undefined; code?: string | null; icon?: string | null; link?: boolean }) {
   if (!name) return <span className="text-[12px] text-subtle">Geen team</span>;
   const Icon = iconFor(icon ?? "Users");
   const chip = (
@@ -21,7 +22,7 @@ export function TeamChip({ name, code, icon, link = true }: { name: string | nul
       <Icon className="h-3.5 w-3.5" aria-hidden style={{ color: "var(--nav-teams)" }} />{name}
     </span>
   );
-  return link && code ? <Link href={`/teams/detail?team=${code}`} className="inline-flex hover:underline">{chip}</Link> : chip;
+  return chip;
 }
 
 const SOURCE_STYLE: Record<string, string> = {

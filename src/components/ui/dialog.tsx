@@ -8,9 +8,9 @@ import { X } from "lucide-react";
 import { buttonClasses } from "./button";
 
 /** Toegankelijke dialoog op basis van het native <dialog>-element (focus trap + Esc). */
-export function Dialog({ trigger, title, description, children, wide, triggerVariant = "secondary", triggerSize }: {
+export function Dialog({ trigger, title, description, children, wide, triggerVariant = "secondary", triggerSize, triggerClassName, triggerLabel }: {
   trigger: ReactNode; title: string; description?: string; children: ReactNode | ((close: () => void) => ReactNode); wide?: boolean;
-  triggerVariant?: "primary" | "secondary" | "ghost" | "subtle" | "danger"; triggerSize?: "sm" | "md";
+  triggerVariant?: "primary" | "secondary" | "ghost" | "subtle" | "danger"; triggerSize?: "sm" | "md"; triggerClassName?: string; triggerLabel?: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
@@ -23,7 +23,7 @@ export function Dialog({ trigger, title, description, children, wide, triggerVar
   const close = () => setOpen(false);
   return (
     <>
-      <button type="button" className={buttonClasses(triggerVariant, triggerSize)} onClick={() => setOpen(true)}>{trigger}</button>
+      <button type="button" aria-label={triggerLabel} className={triggerClassName ?? buttonClasses(triggerVariant, triggerSize)} onClick={() => setOpen(true)}>{trigger}</button>
       <dialog
         ref={ref}
         onClose={close}

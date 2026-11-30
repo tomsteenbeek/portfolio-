@@ -496,3 +496,19 @@ export const OBJECTIVES: { code: string; pillar: number; title: string; topics: 
   { code: "7.C", pillar: 7, title: "Geo-informatie ondersteunt besluitvorming en participatie", topics: ["7.10", "7.11", "7.12", "7.18", "7.19"] },
   { code: "7.D", pillar: 7, title: "Een toekomstbestendige GEO-functie", topics: ["7.01", "7.15", "7.16", "7.17", "7.20"] },
 ];
+
+/** Ontwikkelthema's voor team- en afdelingsontwikkeling (een aparte ontwikkelrichting, geen achtste pijler). */
+export const DEV_THEMES: { code: string; name: string; description: string; keywords: string[] }[] = [
+  { code: "T1", name: "Medewerkersontwikkeling", keywords: ["pop", "ontwikkel", "opleiding", "certific", "coach", "talent", "loopbaan"],
+    description: "POP-gesprekken, persoonlijke ontwikkelplannen, opleidingen en certificeringen, coaching, talent- en loopbaanontwikkeling, kennisdeling." },
+  { code: "T2", name: "Zichtbaarheid en positionering", keywords: ["zichtba", "communicat", "kennissessie", "positioner", "advies"],
+    description: "Zichtbaarheid in de organisatie, interne communicatie, kennissessies, successen delen, aansluiten bij vakteams, adviesrol versterken, behoeften proactief ophalen." },
+  { code: "T3", name: "Samenwerking en teamcultuur", keywords: ["team", "samenwerk", "cultuur", "werkplezier", "overleg", "feedback", "uitje"],
+    description: "Samenwerking tussen I&A, DIV en GEO, teamdagen, feedbackcultuur, gezamenlijke verantwoordelijkheid, samenwerking met andere afdelingen, minder eilandvorming." },
+  { code: "T4", name: "Professionalisering en werkwijze", keywords: ["rol", "werkafspra", "proces", "kennisborg", "eigenaarschap", "werkwijze"],
+    description: "Heldere rollen en verantwoordelijkheden, uniforme werkafspraken, procesverbetering, overlegstructuren, kennisborging, resultaatgericht werken, eigenaarschap." },
+  { code: "T5", name: "Dienstverlening", keywords: ["dienstverlen", "klant", "tevreden", "bereikba", "ondersteun"],
+    description: "Dienstverleningsafspraken, interne klanttevredenheid, verwachtingsmanagement, bereikbaarheid, kwaliteit van ondersteuning, proactieve advisering." },
+  { code: "T6", name: "Formatie en expertise", keywords: ["formatie", "werving", "expertise", "inhuur", "capaciteit", "achtervang", "vervang"],
+    description: "Strategische personeelsplanning, gewenste teamstructuur, werving, benodigde expertise, verdeling intern/extern, continuïteit en vervangbaarheid." },
+];

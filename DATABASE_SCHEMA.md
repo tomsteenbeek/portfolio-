@@ -90,6 +90,16 @@ documentopslag), `saved_views` (opgeslagen filterweergaven), `work_sessions` (we
 - `member_goals`: per medewerker en doelstelling `can` / `wants`.
 - `kpis.agreement_status`: Concept, In overleg, Vastgesteld.
 
+## Uitbreidingen 0011 (interactief jaarplan)
+
+- `dev_themes` (T1 … T6): ontwikkelthema's voor team- en afdelingsontwikkeling.
+- `objectives.theme_id`; een doelstelling hoort bij een pijler óf een thema (`objectives_direction_check`).
+- `quarter_results`: titel, omschrijving, jaar, kwartaal, oorspronkelijk jaar/kwartaal, pijler óf thema, doelstelling,
+  geldt voor team (leeg = hele afdeling), verantwoordelijke, prioriteit, status, succescriteria, toelichting, afhankelijkheden,
+  behaald op, focus, datum laatste statuswijziging.
+- `quarter_result_teams` (betrokken teams) en `quarter_result_moves` (historie van doorschuiven).
+- Instellingen `jaarplan.jaren` en `teamontwikkeling.ambitie`.
+
 ## Uitbreidingen 0010 (herontwerp)
 
 - `objectives` (code 1.A … 7.D): strategische doelstellingen met gewenst resultaat, eigenaar, realisatie, status (RAG) en datum laatste beoordeling.

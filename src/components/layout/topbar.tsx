@@ -1,7 +1,6 @@
 "use client";
 import { Search, UserRound, X } from "lucide-react";
 import { GetForm } from "@/components/common/get-form";
-import { PerspectiveSwitch } from "@/lib/perspective";
 import { DEFAULT_DEMO_EMAIL, setDemoUser, type CurrentUser } from "@/lib/auth/current-user";
 
 export function Topbar({ user }: { user: CurrentUser }) {
@@ -14,11 +13,8 @@ export function Topbar({ user }: { user: CurrentUser }) {
         <input id="global-search" name="q" type="search" placeholder="Zoeken…"
           className="h-9 w-full rounded-md border border-line bg-surface-muted pl-8 pr-3 text-sm placeholder:text-subtle focus:bg-surface focus:border-primary" />
       </GetForm>
-      <div className="ml-auto flex items-center gap-2 text-[12px] text-muted">
-        <span className="hidden md:inline">Perspectief</span><PerspectiveSwitch />
-      </div>
       {asParticipant && (
-        <div className="flex items-center gap-2 rounded-md bg-warn-bg px-3 py-1.5 text-[13px] text-warn">
+        <div className="ml-auto flex items-center gap-2 rounded-md bg-warn-bg px-3 py-1.5 text-[13px] text-warn">
           <UserRound className="h-4 w-4" aria-hidden />
           Je werkt als <strong>{user.displayName.replace(" (fictief)", "")}</strong>
           <button type="button" className="ml-1 inline-flex items-center gap-1 underline" onClick={() => { setDemoUser(null); window.location.reload(); }}>

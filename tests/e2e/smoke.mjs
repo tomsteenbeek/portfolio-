@@ -7,10 +7,9 @@
 import { chromium } from "playwright";
 
 const BASE = (process.env.BASE_URL ?? "http://localhost:3000").replace(/\/$/, "");
-const PATHS = ["/", "/strategie/", "/pijlers/detail/?nr=1", "/pijlers/detail/?nr=4&tab=doelstellingen", "/pijlers/detail/?nr=4&tab=roadmap", "/pijlers/detail/?nr=4&tab=verdieping",
-  "/portfolio/", "/portfolio/?weergave=bord", "/portfolio/?weergave=aandacht", "/roadmap/", "/roadmap/bewerken/", "/teams/", "/teams/detail/?team=data-ai", "/capaciteit/",
-  "/rapportage/", "/risicos/", "/besluiten/", "/kpis/", "/beheer/", "/onderwerpen/", "/onderwerpen/nieuw/", "/projecten/", "/doelen/", "/ambitie/", "/bronnen/",
-  "/planning/", "/team/", "/bijdragen/", "/jaarplan/", "/zoeken/?q=data"];
+const PATHS = ["/", "/?kwartaal=2027-Q1", "/strategie/", "/pijlers/detail/?nr=1", "/pijlers/detail/?nr=4", "/teamontwikkeling/", "/jaarplan/",
+  "/jaarplan/?weergave=kwartaal&kwartaal=2027-Q2", "/voortgang/", "/beheer/", "/onderwerpen/", "/onderwerpen/nieuw/", "/doelen/", "/ambitie/", "/bronnen/",
+  "/kpis/", "/team/", "/bijdragen/", "/capaciteit/", "/projecten/", "/risicos/", "/besluiten/", "/zoeken/?q=data"];
 // Geen rollen meer: standaard "Team Digitale Informatie"; daarnaast één deelnemer (zoals bij beoordelen in een sessie).
 const ROLES = ["team@voorbeeld.test", "medewerker.data@voorbeeld.test"];
 

@@ -4,10 +4,11 @@ import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { saveObjective } from "@/server/actions/portfolio";
 import { HEALTH, HEALTH_LABEL, OBJECTIVE_DUE } from "@/lib/domain";
 import { OwnerSelect } from "@/components/team/owner-select";
-import type { ObjectiveRow } from "@/server/queries/portfolio";
 import type { TeamOption } from "@/server/queries/team";
 
-export function ObjectiveForm({ o, team }: { o: ObjectiveRow; team: TeamOption[] }) {
+type Obj = { id: string; title: string; desired_result: string | null; owner_name: string | null; due: string | null; health: string; health_note: string | null };
+
+export function ObjectiveForm({ o, team }: { o: Obj; team: TeamOption[] }) {
   return (
     <ActionForm action={saveObjective} success="Doelstelling opgeslagen" className="grid gap-4 md:grid-cols-2">
       {(state) => (<>

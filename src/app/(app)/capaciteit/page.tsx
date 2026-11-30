@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 import { AsyncPage } from "@/components/async-page";
 import { db } from "@/lib/auth/current-user";
 import { PageHeader } from "@/components/ui/page-header";
@@ -84,7 +83,7 @@ export default function CapacityPage() {
                   const over = t.wip_limit != null && now > t.wip_limit;
                   return (
                     <tr key={t.id} className="border-t border-line">
-                      <td className="px-4 py-2"><Link href={`/teams/detail?team=${t.code}`} className="hover:underline">{t.name}</Link></td>
+                      <td className="px-4 py-2">{t.name}</td>
                       <td className="num px-2 py-2 text-muted">{t.vast + t.inhuur} <span className="text-[11px]">({t.inhuur} inhuur)</span></td>
                       <td className={`num px-2 py-2 ${over ? "font-medium text-bad" : ""}`}>{now}{t.wip_limit != null ? ` / ${t.wip_limit}` : ""}{over ? " · te veel" : ""}</td>
                       {[1, 2, 3, 4].map((q) => {
