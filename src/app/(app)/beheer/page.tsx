@@ -14,7 +14,6 @@ const SECTIONS: { title: string; items: [string, string, string, string][] }[] =
     ["/onderwerpen", "Table2", "Onderwerpen", "De 122 onderwerpen: eigenaar, team, doelstelling; bulkacties"],
     ["/doelen", "Goal", "Meetbare resultaten", "Indicatoren en streefwaarden (achtergrond bij doelstellingen)"],
     ["/bronnen", "FileText", "A3-jaarplan en M&I", "Bronitems beheren en koppelen"],
-    ["/ambitie", "TrendingUp", "Ambitieniveaus", "Van → naar per pijler"],
     ["/kpis", "Target", "KPI's", "KPI's opstellen, afstemmen en metingen vastleggen"],
   ] },
   { title: "Organisatie (afgeschermd houden)", items: [

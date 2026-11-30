@@ -8,7 +8,9 @@ import { Field, Input, Textarea } from "@/components/ui/field";
 import { createObjective } from "@/server/actions/results";
 import { OwnerSelect } from "@/components/team/owner-select";
 import { OwnerLabel } from "@/components/team/owner-select";
-import type { MoveRow, PlanContext, ResultRow } from "@/server/queries/results";
+import type { MeasurableRow, MoveRow, PlanContext, ResultRow } from "@/server/queries/results";
+import { MeasurableList } from "./measurables";
+import { RefChip } from "@/components/strategy/chips";
 import { summarize } from "@/server/queries/results";
 import { QuarterGrid } from "./quarter-grid";
 import { Achieved, ResultStatus } from "./status";
@@ -35,16 +37,34 @@ function NewObjective({ part, ctx }: { part: string; ctx: PlanContext }) {
  * Uniforme opbouw voor een strategische pijler én een ontwikkelthema:
  * ambitie → doelstellingen (3–4) → resultaten per kwartaal (vier kolommen) → optionele verdieping.
  */
-export function PartView({ part, ambition, objectives, results, moves, year, ctx, deep }: {
+type Src = { id: string; source: string; kind: string; code: string; title: string; from_text: string | null; to_text: string | null };
+
+export function PartView({ part, ambition, objectives, results, moves, year, ctx, deep, measurables, sources = [] }: {
   part: string; ambition: string | null; objectives: Obj[]; results: ResultRow[]; moves: MoveRow[]; year: number; ctx: PlanContext; deep?: ReactNode;
+  measurables?: MeasurableRow[]; sources?: Src[];
 }) {
+  const a3 = sources.filter((r) => r.source === "A3-jaarplan");
+  const mi = sources.filter((r) => r.source === "M&I-rapport" && r.kind !== "Bevinding");
   const yearRows = results.filter((r) => r.year === year);
   const s = summarize(yearRows);
   return (
     <div className="space-y-5">
-      <section aria-label="Ambitie" className="rounded-lg border border-line bg-surface px-5 py-3">
-        <div className="text-[12px] font-semibold uppercase tracking-wide text-muted">Ambitie</div>
-        <p className="text-[15px]">{ambition || <span className="text-subtle">Nog te formuleren (via Bewerken)</span>}</p>
+      <section aria-label="Ambitie" className="rounded-lg border border-line bg-surface">
+        <div className="px-5 py-3">
+          <div className="text-[12px] font-semibold uppercase tracking-wide text-muted">Ambitie</div>
+          <p className="text-[15px]">{ambition || <span className="text-subtle">Nog te formuleren (via Bewerken)</span>}</p>
+        </div>
+        {(a3.length > 0 || mi.length > 0) && (
+          <div className="grid gap-4 border-t border-line px-5 py-3 text-[13px] md:grid-cols-2">
+            <div><h3 className="mb-1.5 text-[12px] font-semibold uppercase tracking-wide text-secondary">Volgens het A3-jaarplan 2027</h3>
+              {a3.length ? <ul className="space-y-1">{a3.map((r) => <li key={r.id} className="flex items-start gap-1.5"><RefChip code={r.code} source={r.source} />{r.title}</li>)}</ul>
+                : <p className="text-muted">Geen specifiek A3-doel voor dit onderdeel.</p>}</div>
+            <div><h3 className="mb-1.5 text-[12px] font-semibold uppercase tracking-wide text-[var(--pillar-4)]">Volgens het M&amp;I-rapport</h3>
+              {mi.length ? <ul className="space-y-1">{mi.map((r) => <li key={r.id} className="flex items-start gap-1.5"><RefChip code={r.code} source={r.source} />
+                <span>{r.kind === "Van-naar" ? <><strong className="font-medium">{r.title}:</strong> {r.from_text} → <strong className="font-medium">{r.to_text}</strong></> : r.title}</span></li>)}</ul>
+                : <p className="text-muted">Geen specifiek M&amp;I-thema of werkpakket voor dit onderdeel.</p>}</div>
+          </div>
+        )}
       </section>
 
       <section aria-labelledby="doelst">
@@ -71,12 +91,20 @@ export function PartView({ part, ambition, objectives, results, moves, year, ctx
       <section aria-labelledby="kw">
         <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2"><h2 id="kw" className="text-[16px] font-semibold">Resultaten per kwartaal {year}</h2>
           <span className="flex items-center gap-3"><Achieved achieved={s.achieved} total={s.total} />{s.attention > 0 && <ResultStatus status="Aandacht vereist" />}</span></div>
-        <QuarterGrid results={results} moves={moves} year={year} ctx={ctx} part={part} />
+        <QuarterGrid results={results} moves={moves} year={year} ctx={ctx} part={part} measurables={measurables} />
       </section>
+
+      {measurables && (
+        <section aria-labelledby="meetbaar">
+          <div className="mb-2"><h2 id="meetbaar" className="text-[16px] font-semibold">Meetbare resultaten ({measurables.length})</h2>
+            <p className="text-[13px] text-muted">Plan een meetbaar resultaat in een kwartaal via de keuzelijst; het verschijnt dan in de kwartaalkolom en hier onder ‘Gepland’.</p></div>
+          <MeasurableList items={measurables} ctx={ctx} />
+        </section>
+      )}
 
       {deep && (
         <details className="rounded-lg border border-line bg-surface">
-          <summary className="cursor-pointer px-5 py-3 font-medium">Verdieping <span className="font-normal text-muted">(onderwerpen, ambitieniveau, achtergrond)</span></summary>
+          <summary className="cursor-pointer px-5 py-3 font-medium">Verdieping <span className="font-normal text-muted">(gewenste resultaten, onderwerpen, KPI&apos;s)</span></summary>
           <div className="border-t border-line px-5 py-4">{deep}</div>
         </details>
       )}

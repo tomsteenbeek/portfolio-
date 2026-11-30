@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
 import { AsyncPage } from "@/components/async-page";
 import { db } from "@/lib/auth/current-user";
-import { listMoves, listResults, planContext, rollup, summarize } from "@/server/queries/results";
+import { listMeasurables, listMoves, listResults, planContext, rollup, summarize } from "@/server/queries/results";
 import { PageHeader } from "@/components/ui/page-header";
 import { Dialog } from "@/components/ui/dialog";
 import { PrintButton } from "@/components/common/print-button";
@@ -20,7 +20,8 @@ export default function TeamDevelopmentPage() {
     const d = await db(async (x) => {
       const ctx = await planContext(x);
       const year = Number(sp.get("jaar")) || ctx.activeYear;
-      return { ctx, year, results: (await listResults(x)).filter((r) => r.theme_id), moves: (await listMoves(x, year)).filter((m) => m.theme_id) };
+      const measurables = Object.fromEntries(await Promise.all(ctx.themes.map(async (t) => [t.id, await listMeasurables(x, { themeId: t.id })] as const)));
+      return { ctx, year, measurables, results: (await listResults(x)).filter((r) => r.theme_id), moves: (await listMoves(x, year)).filter((m) => m.theme_id) };
     });
     const yr = d.results.filter((r) => r.year === d.year);
     return (
@@ -54,7 +55,8 @@ export default function TeamDevelopmentPage() {
               </div>
               {t.description && <p className="mb-3 text-[13px] text-muted">{t.description}</p>}
               <PartView part={`t:${t.id}`} ambition={t.ambition} objectives={d.ctx.objectives.filter((o) => o.theme_id === t.id)}
-                results={d.results.filter((r) => r.theme_id === t.id)} moves={d.moves.filter((m) => m.theme_id === t.id)} year={d.year} ctx={d.ctx} />
+                results={d.results.filter((r) => r.theme_id === t.id)} moves={d.moves.filter((m) => m.theme_id === t.id)} year={d.year} ctx={d.ctx}
+                measurables={d.measurables[t.id]?.length ? d.measurables[t.id] : undefined} />
             </section>
           ))}
         </div>

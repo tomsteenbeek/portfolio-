@@ -120,3 +120,23 @@ export async function getObjectiveDetail(db: Db, id: string) {
   ]);
   return { o, topics, goals };
 }
+
+export type MeasurableRow = {
+  id: string; number: string; title: string; measure: string | null; target: string | null; status: string; due: string | null;
+  owner_names: string[]; objective_id: string | null; objective_code: string | null; objective_title: string | null;
+  refs: { code: string; source: string; title: string }[];
+  planned: { id: string; year: number; quarter: number; status: string }[];
+};
+
+/** Meetbare resultaten van een pijler of thema, met eigenaren, bronnen en de kwartalen waarin ze gepland staan. */
+export async function listMeasurables(db: Db, part: { pillarId?: string; themeId?: string }) {
+  return db.query<MeasurableRow>(
+    `select g.id, g.number, g.title, g.measure, g.target, g.status, g.due, g.owner_names, g.objective_id, o.code as objective_code, o.title as objective_title,
+            coalesce((select json_agg(json_build_object('code', r.code, 'source', r.source, 'title', r.title) order by r.source, r.sort_order)
+                        from goal_refs gr join strategy_refs r on r.id = gr.ref_id where gr.goal_id = g.id), '[]') as refs,
+            coalesce((select json_agg(json_build_object('id', q.id, 'year', q.year, 'quarter', q.quarter, 'status', q.status) order by q.year, q.quarter)
+                        from quarter_results q where q.goal_id = g.id and q.archived_at is null), '[]') as planned
+       from goals g left join objectives o on o.id = g.objective_id
+      where g.archived_at is null and (($1::uuid is not null and g.pillar_id = $1) or ($2::uuid is not null and o.theme_id = $2))
+      order by o.code nulls last, g.number`, [part.pillarId ?? null, part.themeId ?? null]);
+}

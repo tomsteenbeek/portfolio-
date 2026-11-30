@@ -1,7 +1,8 @@
 "use client";
 import { Plus } from "lucide-react";
 import { Dialog } from "@/components/ui/dialog";
-import type { MoveRow, PlanContext, ResultRow } from "@/server/queries/results";
+import type { MeasurableRow, MoveRow, PlanContext, ResultRow } from "@/server/queries/results";
+import { PlanFromMeasurable } from "./measurables";
 import { cn } from "@/components/ui/cn";
 import { ResultCard } from "./result-card";
 import { ResultForm, type Defaults } from "./result-form";
@@ -17,8 +18,8 @@ export function AddResult({ ctx, defaults, label = "Resultaat" , compact }: { ct
 }
 
 /** Vier kwartaalkolommen met resultaten; doorgeschoven resultaten blijven als spoor in het oorspronkelijke kwartaal zichtbaar. */
-export function QuarterGrid({ results, moves = [], year, ctx, part, objectiveId }: {
-  results: ResultRow[]; moves?: MoveRow[]; year: number; ctx: PlanContext; part: string; objectiveId?: string;
+export function QuarterGrid({ results, moves = [], year, ctx, part, objectiveId, measurables }: {
+  results: ResultRow[]; moves?: MoveRow[]; year: number; ctx: PlanContext; part: string; objectiveId?: string; measurables?: MeasurableRow[];
 }) {
   const now = new Date(); const cy = now.getFullYear(), cq = Math.floor(now.getMonth() / 3) + 1;
   return (
@@ -33,7 +34,10 @@ export function QuarterGrid({ results, moves = [], year, ctx, part, objectiveId 
             {list.map((r) => <ResultCard key={r.id} r={r} ctx={ctx} />)}
             {ghosts.map((m) => <p key={m.id} className="rounded-md border border-dashed border-line px-2.5 py-1.5 text-[12px] text-subtle" title={m.note ?? undefined}>{m.title} → doorgeschoven naar Q{m.to_quarter} {m.to_year}</p>)}
             {list.length === 0 && ghosts.length === 0 && <p className="text-[12px] text-subtle">Geen resultaat gepland</p>}
-            <div className="mt-auto"><AddResult ctx={ctx} defaults={{ part, period: `${year}-Q${q}`, objective_id: objectiveId }} /></div>
+            <div className="mt-auto space-y-1.5">
+              {measurables && <PlanFromMeasurable items={measurables} period={`${year}-Q${q}`} />}
+              <AddResult ctx={ctx} defaults={{ part, period: `${year}-Q${q}`, objective_id: objectiveId }} label="Nieuw resultaat" />
+            </div>
           </section>
         );
       })}

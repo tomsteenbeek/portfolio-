@@ -45,8 +45,8 @@ export default function StrategyPage() {
         </div>
         <section aria-labelledby="verdieping" className="mt-8">
           <h2 id="verdieping" className="mb-2 text-[15px] font-semibold">Verdieping</h2>
-          <ul className="grid gap-2 text-[13px] sm:grid-cols-2 lg:grid-cols-4">
-            {[["/onderwerpen", "Alle 122 onderwerpen", "Inventarisatie en strategische backlog"], ["/ambitie", "Ambitieniveau van → naar", "Waar staan we, waar willen we naartoe"],
+          <ul className="grid gap-2 text-[13px] sm:grid-cols-3">
+            {[["/onderwerpen", "Alle 122 onderwerpen", "Inventarisatie en strategische backlog"],
               ["/bronnen", "A3-jaarplan & M&I-rapport", "Waar de doelstellingen vandaan komen"], ["/doelen", "Meetbare resultaten", "Indicatoren en streefwaarden (achtergrond)"]].map(([h, t, s]) => (
               <li key={h}><Link href={h} className="block h-full rounded-lg border border-line bg-surface p-3 hover:border-line-strong"><span className="font-medium">{t}</span><span className="block text-muted">{s}</span></Link></li>
             ))}

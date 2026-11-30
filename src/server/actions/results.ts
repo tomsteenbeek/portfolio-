@@ -180,3 +180,40 @@ export async function addPlanYear(year: number): Promise<ActionResult> {
     return { ok: true, message: `Jaarplan ${y} aangemaakt` };
   });
 }
+
+/** Meetbaar resultaat inplannen in een kwartaal: maakt een kwartaalresultaat dat ernaar verwijst. */
+export async function planMeasurable(goalId: string, period: string): Promise<ActionResult> {
+  return run(async () => {
+    const user = await requireUser();
+    const [y, q] = z.string().regex(/^\d{4}-Q[1-4]$/, "Kies een kwartaal").parse(period).split("-Q").map(Number);
+    return withUser(user.id, async (db) => {
+      const g = await db.one<{ title: string; pillar_id: string | null; objective_id: string | null; theme_id: string | null; owner: string | null; criteria: string | null }>(
+        `select g.title, g.pillar_id, g.objective_id, o.theme_id, g.owner_names[1] as owner,
+                case when g.measure is not null then g.measure || coalesce(' → ' || g.target, '') end as criteria
+           from goals g left join objectives o on o.id = g.objective_id where g.id = $1`, [uuid.parse(goalId)]);
+      if (!g) return { ok: false, error: "Meetbaar resultaat niet gevonden." };
+      const pillar = g.pillar_id ?? null, theme = pillar ? null : g.theme_id;
+      if (!pillar && !theme) return { ok: false, error: "Dit meetbare resultaat hoort nog niet bij een pijler of thema." };
+      const dup = await db.one<{ id: string }>(`select id from quarter_results where goal_id = $1 and year = $2 and quarter = $3 and archived_at is null`, [goalId, y, q]);
+      if (dup) return { ok: false, error: `Staat al gepland in Q${q} ${y}.` };
+      await db.query(
+        `insert into quarter_results(title, goal_id, pillar_id, theme_id, objective_id, owner_name, success_criteria, year, quarter, original_year, original_quarter, status_updated_at)
+         values (left($1, 200), $2, $3, $4, $5, $6, $7, $8, $9, $8, $9, now())`, [g.title, goalId, pillar, theme, g.objective_id, g.owner, g.criteria, y, q]);
+      return { ok: true, message: `Gepland in Q${q} ${y}` };
+    });
+  });
+}
+
+/** Eigenaren van een meetbaar resultaat (meerdere mogelijk; de eerste is de hoofdeigenaar). */
+export async function setMeasurableOwners(goalId: string, names: string[]): Promise<ActionResult> {
+  return run(async () => {
+    const user = await requireUser();
+    const list = z.array(z.string().trim().min(1).max(120)).max(10).parse([...new Set(names)]);
+    await withUser(user.id, (db) => db.batch([
+      { q: `update goals set owner_names = $2, owner_name = $3, updated_at = now() where id = $1`, params: [uuid.parse(goalId), list, list[0] ?? null] },
+      // geplande kwartaalresultaten zonder verantwoordelijke krijgen de hoofdeigenaar
+      { q: `update quarter_results set owner_name = $2 where goal_id = $1 and owner_name is null and $2::text is not null`, params: [goalId, list[0] ?? null] },
+    ]));
+    return { ok: true, message: "Eigenaren bijgewerkt" };
+  });
+}

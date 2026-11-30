@@ -90,6 +90,11 @@ documentopslag), `saved_views` (opgeslagen filterweergaven), `work_sessions` (we
 - `member_goals`: per medewerker en doelstelling `can` / `wants`.
 - `kpis.agreement_status`: Concept, In overleg, Vastgesteld.
 
+## Uitbreidingen 0012 (meetbare resultaten inplannen)
+
+- `quarter_results.goal_id`: een kwartaalresultaat kan een ingepland meetbaar resultaat zijn.
+- `goals.owner_names` (text[]): meerdere eigenaren per meetbaar resultaat; de eerste is de hoofdeigenaar (`owner_name`).
+
 ## Uitbreidingen 0011 (interactief jaarplan)
 
 - `dev_themes` (T1 … T6): ontwikkelthema's voor team- en afdelingsontwikkeling.
