@@ -25,6 +25,7 @@ import {
   THEME_MERGE,
 } from "../db/seed/data";
 import { RESTRUCTURE_2027 } from "../db/seed/herstructurering-2027";
+import { P1_ARCHIVE_IF_EMPTY, P1_D_DESIRED, P1_ITEMS, P1_NEW_OBJECTIVE } from "../db/seed/pijler1-2027";
 
 loadEnv();
 
@@ -346,6 +347,69 @@ async function main() {
       }
       console.log(`Herstructurering 2027: ${kept} aangescherpt, ${added} nieuw, ${archived} samengevoegd en gearchiveerd.`);
       await client.query(`insert into settings(key, value, description) values ('seed.herstructurering_2027', 'true', 'Meetbare resultaten 2027 geherstructureerd (back-up in schema backup)')`);
+    }
+    // Eenmalig (akkoord 2-12-2026): pijler 1 uitgewerkt in 1.A (koers), 1.D (formatie) en nieuwe 1.E (werkafspraken).
+    // Back-up vooraf; bestaande resultaten worden geactualiseerd/verplaatst (ID, eigenaren, planning en koppelingen blijven).
+    const p1Done = await client.query(`select 1 from settings where key = 'seed.pijler1_2027'`);
+    if (!p1Done.rows[0]) {
+      await client.query(`create schema if not exists backup`);
+      for (const t of ["goals", "objectives", "quarter_results"]) await client.query(`create table if not exists backup.${t}_20261202 as table public.${t}`);
+      const p1 = (await client.query(`select id from pillars where number = 1`)).rows[0].id as string;
+      const objId = async (code: string) => (await client.query(`select id from objectives where code = $1 and archived_at is null`, [code])).rows[0]?.id as string | undefined;
+      if (!(await objId(P1_NEW_OBJECTIVE.code))) {
+        const taken = await client.query(`select 1 from objectives where code = $1`, [P1_NEW_OBJECTIVE.code]);
+        if (!taken.rows[0]) await client.query(
+          `insert into objectives(code, pillar_id, title, desired_result, sort_order) values ($1, $2, $3, $4, 50)`,
+          [P1_NEW_OBJECTIVE.code, p1, P1_NEW_OBJECTIVE.title, P1_NEW_OBJECTIVE.desired_result]);
+      }
+      await client.query(`update objectives set desired_result = $1 where code = '1.D' and pillar_id = $2 and coalesce(desired_result, '') = ''`, [P1_D_DESIRED, p1]);
+      let moved = 0, added = 0, planned = 0; const skipped: string[] = [];
+      for (const it of P1_ITEMS) {
+        const obj = await objId(it.objective);
+        if (!obj) { skipped.push(`${it.title} (doelstelling ${it.objective} niet gevonden)`); continue; }
+        let goalId: string;
+        if (it.from) {
+          const g = (await client.query(`select id, title from goals where archived_at is null and lower(trim(title)) = lower(trim($1)) limit 1`, [it.from])).rows[0];
+          if (!g) { skipped.push(`${it.title} (bestaand resultaat ‘${it.from}’ niet gevonden op titel)`); continue; }
+          goalId = g.id;
+          await client.query(
+            `update goals set title = $2, measure = $3, target = null, kind = 'Strategisch', pillar_id = $4, objective_id = $5, status = 'Concept', updated_at = now(),
+                    source_note = concat_ws(E'\n', nullif(source_note, ''), $6::text) where id = $1`,
+            [goalId, it.title, it.measure, p1, obj, it.from === it.title ? `Pijler 1 (dec. 2026): verplaatst naar ${it.objective}.` : `Pijler 1 (dec. 2026): geactualiseerd en verplaatst naar ${it.objective} (was ‘${it.from}’).`]);
+          // al ingeplande kwartaalresultaten verhuizen mee naar het nieuwe onderdeel
+          await client.query(`update quarter_results set pillar_id = $2, theme_id = null, objective_id = $3, updated_at = now() where goal_id = $1`, [goalId, p1, obj]);
+          moved++;
+        } else {
+          const dup = (await client.query(`select id from goals where archived_at is null and lower(trim(title)) = lower(trim($1)) limit 1`, [it.title])).rows[0];
+          if (dup) { goalId = dup.id; skipped.push(`${it.title} (bestond al, niet dubbel aangemaakt)`); }
+          else {
+            goalId = (await client.query(
+              `insert into goals(title, kind, pillar_id, objective_id, measure, status, source_note) values ($1, 'Strategisch', $2, $3, $4, 'Concept', 'Pijler 1 (dec. 2026): nieuw resultaat.') returning id`,
+              [it.title, p1, obj, it.measure])).rows[0].id;
+            added++;
+          }
+        }
+        const has = await client.query(`select 1 from quarter_results where goal_id = $1 and archived_at is null`, [goalId]);
+        if (!has.rows[0]) {
+          await client.query(
+            `insert into quarter_results(title, goal_id, pillar_id, objective_id, owner_name, success_criteria, year, quarter, original_year, original_quarter, status_updated_at)
+             select left(g.title, 200), g.id, $2, $3, g.owner_names[1], g.measure, 2027, $4, 2027, $4, now() from goals g where g.id = $1`,
+            [goalId, p1, obj, it.quarter]);
+          planned++;
+        }
+      }
+      for (const code of P1_ARCHIVE_IF_EMPTY) {
+        const o = (await client.query(`select o.id, o.theme_id from objectives o where o.code = $1 and o.archived_at is null`, [code])).rows[0];
+        if (!o) continue;
+        const busy = await client.query(`select 1 from goals where objective_id = $1 and archived_at is null union all select 1 from quarter_results where objective_id = $1 and archived_at is null limit 1`, [o.id]);
+        if (busy.rows[0]) { skipped.push(`${code} niet gearchiveerd: er hangen nog resultaten onder`); continue; }
+        const prefix = code.split(".")[0];
+        let letter = 90; while ((await client.query(`select 1 from objectives where code = $1`, [`${prefix}.${String.fromCharCode(letter)}`])).rows[0]) letter--;
+        await client.query(`update objectives set archived_at = now(), code = $2 where id = $1`, [o.id, `${prefix}.${String.fromCharCode(letter)}`]);
+      }
+      if (skipped.length) console.warn(`Pijler 1: overgeslagen of al aanwezig:\n  ${skipped.join("\n  ")}`);
+      console.log(`Pijler 1: ${moved} geactualiseerd/verplaatst, ${added} nieuw, ${planned} ingepland in 2027.`);
+      await client.query(`insert into settings(key, value, description) values ('seed.pijler1_2027', 'true', 'Pijler 1 uitgewerkt (back-up in schema backup, *_20261202)')`);
     }
     // Capaciteitsperiodes 2027–2030
     for (let y = 2027; y <= 2030; y++) {

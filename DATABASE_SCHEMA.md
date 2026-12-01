@@ -90,6 +90,14 @@ documentopslag), `saved_views` (opgeslagen filterweergaven), `work_sessions` (we
 - `member_goals`: per medewerker en doelstelling `can` / `wants`.
 - `kpis.agreement_status`: Concept, In overleg, Vastgesteld.
 
+## Pijler 1 uitgewerkt (seed, december 2026)
+
+- Eenmalige seedstap `seed.pijler1_2027` op basis van `db/seed/pijler1-2027.ts`: 21 resultaten in 1.A (koers en eigenaarschap),
+  1.D (formatie, teamstructuur en expertise) en nieuwe doelstelling 1.E (structuren en werkafspraken). 9 bestaande resultaten
+  geactualiseerd/verplaatst (ID, eigenaren, koppelingen en planning blijven; ingeplande kwartaalresultaten verhuizen mee), 12 nieuw.
+- Ingepland in het voorgestelde kwartaal van 2027 (alleen als er nog geen planning was). Lege teambrede doelstellingen
+  T4.A en T6.A gearchiveerd (code T4.Z / T6.Z). Back-up vooraf in schema `backup` (`*_20261202`).
+
 ## Herstructurering meetbare resultaten 2027 (seed, december 2026)
 
 - Eenmalige seedstap `seed.herstructurering_2027` op basis van `db/seed/herstructurering-2027.ts`: 58 → 111 actieve meetbare
