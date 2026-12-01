@@ -129,7 +129,7 @@ export type MeasurableRow = {
 };
 
 /** Meetbare resultaten van een pijler of thema, met eigenaren, bronnen en de kwartalen waarin ze gepland staan. */
-export async function listMeasurables(db: Db, part: { pillarId?: string; themeId?: string }) {
+export async function listMeasurables(db: Db, part: { pillarId?: string; themeId?: string; all?: boolean }) {
   return db.query<MeasurableRow>(
     `select g.id, g.number, g.title, g.measure, g.target, g.status, g.due, g.owner_names, g.objective_id, o.code as objective_code, o.title as objective_title,
             coalesce((select json_agg(json_build_object('code', r.code, 'source', r.source, 'title', r.title) order by r.source, r.sort_order)
@@ -137,8 +137,8 @@ export async function listMeasurables(db: Db, part: { pillarId?: string; themeId
             coalesce((select json_agg(json_build_object('id', q.id, 'year', q.year, 'quarter', q.quarter, 'status', q.status) order by q.year, q.quarter)
                         from quarter_results q where q.goal_id = g.id and q.archived_at is null), '[]') as planned
        from goals g left join objectives o on o.id = g.objective_id
-      where g.archived_at is null and (($1::uuid is not null and g.pillar_id = $1) or ($2::uuid is not null and o.theme_id = $2))
-      order by o.code nulls last, g.number`, [part.pillarId ?? null, part.themeId ?? null]);
+      where g.archived_at is null and ($3::boolean or ($1::uuid is not null and g.pillar_id = $1) or ($2::uuid is not null and o.theme_id = $2))
+      order by o.code nulls last, g.number`, [part.pillarId ?? null, part.themeId ?? null, !!part.all]);
 }
 
 /** Per pijler en per thema: aantal meetbare resultaten en hoeveel daarvan in een kwartaal zijn ingepland. */
