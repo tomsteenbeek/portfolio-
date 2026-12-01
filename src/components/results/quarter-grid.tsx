@@ -6,6 +6,7 @@ import { PlanFromMeasurable } from "./measurables";
 import { cn } from "@/components/ui/cn";
 import { ResultCard } from "./result-card";
 import { ResultForm, type Defaults } from "./result-form";
+import { QuarterDrop } from "./dnd";
 
 export function AddResult({ ctx, defaults, label = "Resultaat" , compact }: { ctx: PlanContext; defaults: Defaults; label?: string; compact?: boolean }) {
   return (
@@ -29,7 +30,8 @@ export function QuarterGrid({ results, moves = [], year, ctx, part, objectiveId,
         const ghosts = moves.filter((m) => m.from_year === year && m.from_quarter === q && !list.some((r) => r.id === m.result_id));
         const current = year === cy && q === cq;
         return (
-          <section key={q} aria-label={`Q${q} ${year}`} className={cn("group/cell flex flex-col gap-2 rounded-lg border p-2.5", current ? "border-primary bg-primary-soft/40" : "border-line bg-surface")}>
+          <QuarterDrop key={q} period={`${year}-Q${q}`} part={part} className="flex">
+          <section aria-label={`Q${q} ${year}`} className={cn("group/cell flex w-full flex-col gap-2 rounded-lg border p-2.5", current ? "border-primary bg-primary-soft/40" : "border-line bg-surface")}>
             <h3 className="flex items-center justify-between text-[12px] font-semibold uppercase tracking-wide text-muted">Q{q} {year}{current && <span className="rounded bg-primary px-1.5 text-[10px] text-white">nu</span>}</h3>
             {list.map((r) => <ResultCard key={r.id} r={r} ctx={ctx} />)}
             {ghosts.map((m) => <p key={m.id} className="rounded-md border border-dashed border-line px-2.5 py-1.5 text-[12px] text-subtle" title={m.note ?? undefined}>{m.title} → doorgeschoven naar Q{m.to_quarter} {m.to_year}</p>)}
@@ -39,6 +41,7 @@ export function QuarterGrid({ results, moves = [], year, ctx, part, objectiveId,
               <AddResult ctx={ctx} defaults={{ part, period: `${year}-Q${q}`, objective_id: objectiveId }} label="Nieuw resultaat" />
             </div>
           </section>
+          </QuarterDrop>
         );
       })}
     </div>

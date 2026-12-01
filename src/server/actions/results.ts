@@ -91,6 +91,12 @@ export async function moveResult(id: string, period: string, note?: string | nul
       const cur = await db.one<{ year: number; quarter: number; status: string }>(`select year, quarter, status from quarter_results where id = $1`, [uuid.parse(id)]);
       if (!cur) return { ok: false, error: "Resultaat niet gevonden." };
       if (cur.year === y && cur.quarter === q) return { ok: true, message: "Kwartaal ongewijzigd" };
+      // Nog niet gestart = de planning aanpassen (geen doorschuifspoor); anders vastleggen als doorgeschoven.
+      if (cur.status === "Niet gestart") {
+        await db.query(`update quarter_results set year = $2, quarter = $3, original_year = $2, original_quarter = $3, is_focus = false,
+                          updated_at = now() where id = $1`, [id, y, q]);
+        return { ok: true, message: `Ingepland in Q${q} ${y}` };
+      }
       await db.batch([
         { q: `insert into quarter_result_moves(result_id, from_year, from_quarter, to_year, to_quarter, note) values ($1,$2,$3,$4,$5,$6)`, params: [id, cur.year, cur.quarter, y, q, note?.trim() || null] },
         { q: `update quarter_results set year = $2, quarter = $3, is_focus = false,
@@ -122,7 +128,7 @@ export async function archiveResult(id: string): Promise<ActionResult> {
   return run(async () => {
     const user = await requireUser();
     await withUser(user.id, (db) => db.query(`update quarter_results set archived_at = now() where id = $1`, [uuid.parse(id)]));
-    return { ok: true, message: "Resultaat verwijderd uit het jaarplan (gearchiveerd)" };
+    return { ok: true, message: "Uit de planning gehaald" };
   });
 }
 

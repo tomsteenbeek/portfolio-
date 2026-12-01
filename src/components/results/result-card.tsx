@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { Star } from "lucide-react";
+import { Star, X } from "lucide-react";
+import { endDrag, startDrag } from "./dnd";
 import { Dialog, useDialogClose } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { inputClass } from "@/components/ui/field";
@@ -75,21 +76,31 @@ function QuickUpdate({ r, ctx }: { r: ResultRow; ctx: PlanContext }) {
   );
 }
 
-/** Compacte resultaatkaart; klikken opent ‘snel bijwerken’. */
-export function ResultCard({ r, ctx, large, showPart }: { r: ResultRow; ctx: PlanContext; large?: boolean; showPart?: boolean }) {
+/** Compacte resultaatkaart; klikken opent ‘snel bijwerken’, slepen verplaatst naar een ander kwartaal, × haalt uit de planning. */
+export function ResultCard({ r, ctx, large, showPart, draggable = true }: { r: ResultRow; ctx: PlanContext; large?: boolean; showPart?: boolean; draggable?: boolean }) {
+  const toast = useToast();
   const s = RESULT_STYLE[r.status] ?? RESULT_STYLE["Niet gestart"];
+  const part = r.pillar_id ? `p:${r.pillar_id}` : `t:${r.theme_id}`;
   return (
-    <Dialog title={r.title} wide triggerLabel={`${r.title}: ${r.status}`}
-      triggerClassName={cn("group block w-full rounded-md border px-2.5 py-2 text-left shadow-sm transition-colors hover:border-line-strong focus-visible:outline-2", s.bg, s.border, large ? "text-[15px]" : "text-[13px]")}
-      trigger={<>
-        <span className={cn("block font-medium leading-snug", r.status === "Vervallen" && "line-through text-subtle")}>
-          {r.is_focus && <Star className="mr-1 inline h-3.5 w-3.5 -translate-y-px fill-[var(--own-capacity)] text-[var(--own-capacity)]" aria-label="Focus" />}{r.title}</span>
-        <span className="mt-1 flex items-center justify-between gap-2">
-          <ResultStatus status={r.status} short />
-          <span className="truncate text-[11px] text-muted">{showPart ? (r.pillar_number ? `Pijler ${r.pillar_number}` : r.theme_name) : r.owner_name ?? ""}</span>
-        </span>
-      </>}>
-      <QuickUpdate r={r} ctx={ctx} />
-    </Dialog>
+    <div className={cn("group/card relative", draggable && "cursor-grab active:cursor-grabbing")} draggable={draggable}
+      onDragStart={(e) => { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", r.title); startDrag({ id: r.id, part, period: `${r.year}-Q${r.quarter}` }); }}
+      onDragEnd={endDrag}>
+      <Dialog title={r.title} wide triggerLabel={`${r.title}: ${r.status}`}
+        triggerClassName={cn("group block w-full rounded-md border px-2.5 py-2 pr-6 text-left shadow-sm transition-colors hover:border-line-strong focus-visible:outline-2", s.bg, s.border, large ? "text-[15px]" : "text-[13px]")}
+        trigger={<>
+          <span className={cn("block font-medium leading-snug", r.status === "Vervallen" && "line-through text-subtle")}>
+            {r.is_focus && <Star className="mr-1 inline h-3.5 w-3.5 -translate-y-px fill-[var(--own-capacity)] text-[var(--own-capacity)]" aria-label="Focus" />}{r.title}</span>
+          <span className="mt-1 flex items-center justify-between gap-2">
+            <ResultStatus status={r.status} short />
+            <span className="truncate text-[11px] text-muted">{showPart ? (r.pillar_number ? `Pijler ${r.pillar_number}` : r.theme_name) : r.owner_name ?? ""}</span>
+          </span>
+        </>}>
+        <QuickUpdate r={r} ctx={ctx} />
+      </Dialog>
+      <button type="button" aria-label={`${r.title} uit de planning halen`} title="Uit de planning halen"
+        className="no-print absolute right-1 top-1 rounded p-0.5 text-subtle opacity-0 hover:bg-surface hover:text-bad focus:opacity-100 group-hover/card:opacity-100"
+        onClick={async () => { if (!window.confirm(`‘${r.title}’ uit de planning halen?`)) return; const x = await archiveResult(r.id); toast(x.ok ? "ok" : "error", x.ok ? x.message ?? "" : x.error); if (x.ok) refreshData(); }}>
+        <X className="h-3.5 w-3.5" aria-hidden /></button>
+    </div>
   );
 }

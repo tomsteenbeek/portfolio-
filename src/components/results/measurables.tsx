@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { X } from "lucide-react";
-import { planMeasurable, setMeasurableOwners } from "@/server/actions/results";
+import { archiveResult, planMeasurable, setMeasurableOwners } from "@/server/actions/results";
 import type { MeasurableRow, PlanContext } from "@/server/queries/results";
 import { OwnerSelect } from "@/components/team/owner-select";
 import { useToast } from "@/components/ui/toast";
@@ -31,6 +31,16 @@ function OwnersEditor({ id, owners, ctx, label }: { id: string; owners: string[]
       <OwnerSelect aria-label={`Eigenaar toevoegen aan ${label}`} team={ctx.team} value="" emptyLabel="+ eigenaar"
         className="h-7 !w-40 border-dashed py-0 text-[12px]" onChange={(e) => { const v = e.target.value; if (v && !list.includes(v)) save([...list, v]); }} />
     </div>
+  );
+}
+
+/** Gepland kwartaal weer uit de planning halen (het kwartaalresultaat wordt gearchiveerd, niet gewist). */
+function Unplan({ id, label }: { id: string; label: string }) {
+  const toast = useToast();
+  return (
+    <button type="button" aria-label={`${label} uit de planning halen`} title="Uit de planning halen" className="no-print rounded p-0.5 text-subtle hover:bg-surface-muted hover:text-bad"
+      onClick={async () => { if (!window.confirm(`${label} uit de planning halen?`)) return; const r = await archiveResult(id); toast(r.ok ? "ok" : "error", r.ok ? r.message ?? "" : r.error); if (r.ok) refreshData(); }}>
+      <X className="h-3.5 w-3.5" aria-hidden /></button>
   );
 }
 
@@ -65,7 +75,7 @@ export function MeasurableList({ items, ctx }: { items: MeasurableRow[]; ctx: Pl
             <td className="px-3 py-2.5"><OwnersEditor id={m.id} owners={m.owner_names} ctx={ctx} label={m.title} /></td>
             <td className="px-3 py-2.5"><span className="flex flex-wrap gap-1">{m.refs.map((r) => <RefChip key={r.code} code={r.code} source={r.source} title={r.title} />)}</span></td>
             <td className="px-3 py-2.5">
-              {m.planned.length ? <ul className="space-y-1">{m.planned.map((p) => <li key={p.id} className="flex items-center gap-2 whitespace-nowrap"><span className="num font-medium">Q{p.quarter} {p.year}</span><ResultStatus status={p.status} short /></li>)}</ul>
+              {m.planned.length ? <ul className="space-y-1">{m.planned.map((p) => <li key={p.id} className="flex items-center gap-2 whitespace-nowrap"><span className="num font-medium">Q{p.quarter} {p.year}</span><ResultStatus status={p.status} short /><Unplan id={p.id} label={`${m.title} (Q${p.quarter} ${p.year})`} /></li>)}</ul>
                 : <span className="text-[12px] text-subtle">Nog niet gepland</span>}
             </td>
             <td className="px-3 py-2.5"><PlanSelect m={m} ctx={ctx} /></td>

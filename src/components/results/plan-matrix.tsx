@@ -13,6 +13,7 @@ import { cn } from "@/components/ui/cn";
 import { PrintButton } from "@/components/common/print-button";
 import { ResultCard } from "./result-card";
 import { AddResult } from "./quarter-grid";
+import { QuarterDrop } from "./dnd";
 import { Achieved } from "./status";
 
 type Row = { key: string; part: string; label: string; sub?: string; href: string; color: string; kind: "strat" | "team" };
@@ -123,11 +124,12 @@ export function PlanMatrix({ results, moves, ctx, init }: { results: ResultRow[]
                     {[1, 2, 3, 4].map((q) => {
                       const items = cell(row, q), gh = ghosts(row, q);
                       return (
-                        <div key={q} role="cell" className={cn("group/cell flex min-h-[3.25rem] flex-col gap-1.5 rounded-md border p-1.5", kind === "team" ? "border-[color-mix(in_srgb,var(--nav-people)_25%,var(--border))] bg-[color-mix(in_srgb,var(--nav-people)_4%,var(--surface))]" : "border-line bg-surface")}>
+                        <QuarterDrop key={q} role="cell" period={`${year}-Q${q}`} part={row.part} label={`${row.label}, Q${q} ${year}`}
+                          className={cn("group/cell flex min-h-[3.25rem] flex-col gap-1.5 rounded-md border p-1.5", kind === "team" ? "border-[color-mix(in_srgb,var(--nav-people)_25%,var(--border))] bg-[color-mix(in_srgb,var(--nav-people)_4%,var(--surface))]" : "border-line bg-surface")}>
                           {items.map((r) => <ResultCard key={r.id} r={r} ctx={ctx} large={present} />)}
                           {gh.map((m) => <p key={m.id} className="rounded border border-dashed border-line px-2 py-1 text-[11px] text-subtle" title={m.note ?? undefined}>{m.title} → Q{m.to_quarter}{m.to_year !== year ? ` ${m.to_year}` : ""}</p>)}
                           {!present && <AddResult ctx={ctx} defaults={{ part: row.part, period: `${year}-Q${q}` }} label="" compact />}
-                        </div>
+                        </QuarterDrop>
                       );
                     })}
                   </div>
