@@ -126,29 +126,7 @@ export type MeasurableRow = {
   owner_names: string[]; objective_id: string | null; objective_code: string | null; objective_title: string | null;
   refs: { code: string; source: string; title: string }[];
   planned: { id: string; year: number; quarter: number; status: string }[];
-  steps: StepRow[];
 };
-
-/** Operationeel tussenresultaat: concrete oplevering onder een meetbaar resultaat (één niveau, eigen eigenaar en kwartaal). */
-export type StepRow = {
-  id: string; goal_id: string; title: string; owner_name: string | null; year: number; quarter: number | null; status: string; note: string | null;
-  goal_title?: string; pillar_id?: string | null; theme_id?: string | null; owner_team_id?: string | null;
-};
-
-const STEP_JSON = `coalesce((select json_agg(json_build_object('id', s.id, 'goal_id', s.goal_id, 'title', s.title, 'owner_name', s.owner_name, 'year', s.year,
-  'quarter', s.quarter, 'status', s.status, 'note', s.note) order by s.year, s.quarter nulls last, s.sort_order, s.created_at)
-  from goal_steps s where s.goal_id = g.id and s.archived_at is null), '[]')`;
-
-/** Tussenresultaten in een jaar (voor de kwartaalweergave in het jaarplan), met het bovenliggende resultaat en het onderdeel. */
-export async function listSteps(db: Db, year: number) {
-  return db.query<StepRow>(
-    `select s.id, s.goal_id, s.title, s.owner_name, s.year, s.quarter, s.status, s.note, g.title as goal_title,
-            g.pillar_id, case when g.pillar_id is null then o.theme_id end as theme_id,
-            (select m.team_id from team_members m where m.name = s.owner_name limit 1) as owner_team_id
-       from goal_steps s join goals g on g.id = s.goal_id left join objectives o on o.id = g.objective_id
-      where s.archived_at is null and g.archived_at is null and s.year = $1 and s.quarter is not null
-      order by s.quarter, s.sort_order, s.created_at`, [year]);
-}
 
 /** Meetbare resultaten van een pijler of thema, met eigenaren, bronnen en de kwartalen waarin ze gepland staan. */
 export async function listMeasurables(db: Db, part: { pillarId?: string; themeId?: string }) {
@@ -157,8 +135,7 @@ export async function listMeasurables(db: Db, part: { pillarId?: string; themeId
             coalesce((select json_agg(json_build_object('code', r.code, 'source', r.source, 'title', r.title) order by r.source, r.sort_order)
                         from goal_refs gr join strategy_refs r on r.id = gr.ref_id where gr.goal_id = g.id), '[]') as refs,
             coalesce((select json_agg(json_build_object('id', q.id, 'year', q.year, 'quarter', q.quarter, 'status', q.status) order by q.year, q.quarter)
-                        from quarter_results q where q.goal_id = g.id and q.archived_at is null), '[]') as planned,
-            ${STEP_JSON} as steps
+                        from quarter_results q where q.goal_id = g.id and q.archived_at is null), '[]') as planned
        from goals g left join objectives o on o.id = g.objective_id
       where g.archived_at is null and (($1::uuid is not null and g.pillar_id = $1) or ($2::uuid is not null and o.theme_id = $2))
       order by o.code nulls last, g.number`, [part.pillarId ?? null, part.themeId ?? null]);

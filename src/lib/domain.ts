@@ -78,7 +78,7 @@ export const AMBITION_LEVELS = [
 ] as const;
 
 export const GOAL_KINDS = ["Strategisch", "Team & ontwikkeling"] as const;
-/** Status van een operationeel tussenresultaat (synchroon met CHECK in 0014). */
+/** Status van een operationeel tussenresultaat (synchroon met CHECK in 0014). Functie staat uit beeld; tabel en gegevens blijven bewaard. */
 export const STEP_STATUSES = ["Niet gestart", "In uitvoering", "Afgerond"] as const;
 export const GOAL_STATUSES = ["Concept", "Vastgesteld", "Op koers", "Aandacht nodig", "Behaald", "Niet behaald"] as const;
 export const GOAL_DUE = ["2027-Q1", "2027-Q2", "2027-Q3", "2027-Q4", "2027", "2028", "Doorlopend"] as const;

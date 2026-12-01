@@ -90,7 +90,18 @@ documentopslag), `saved_views` (opgeslagen filterweergaven), `work_sessions` (we
 - `member_goals`: per medewerker en doelstelling `can` / `wants`.
 - `kpis.agreement_status`: Concept, In overleg, Vastgesteld.
 
-## Uitbreidingen 0014 (operationele tussenresultaten)
+## Herstructurering meetbare resultaten 2027 (seed, december 2026)
+
+- Eenmalige seedstap `seed.herstructurering_2027` op basis van `db/seed/herstructurering-2027.ts`: 58 → 111 actieve meetbare
+  resultaten, alle op één niveau en op status Concept. Koppeling op oorspronkelijke titel (nummers verschillen per omgeving).
+- Behouden resultaten houden hun ID en nummer; splitsingen krijgen een nieuw nummer en nemen bronverwijzingen, onderwerpen,
+  team en kan/wil-bijdragen over. Samengevoegde resultaten worden gearchiveerd; hun planning en koppelingen gaan mee.
+- Geen eigenaren en geen kwartaalplanning toegevoegd; de conceptplanning staat in `source_note`.
+- Back-up vooraf in schema `backup` (`*_20261201`), niet toegankelijk voor de applicatie.
+
+## Uitbreidingen 0014 (operationele tussenresultaten – uit beeld)
+
+- Op verzoek uit de schermen gehaald (alle resultaten op hetzelfde niveau); tabel en eventuele gegevens blijven bewaard.
 
 - `goal_steps`: optionele concrete opleveringen onder een meetbaar resultaat (`goal_id`), één niveau diep.
   Velden: `title`, `owner_name` (eigen eigenaar, los van het meetbare resultaat), `year`, `quarter` (null = nog niet gepland),

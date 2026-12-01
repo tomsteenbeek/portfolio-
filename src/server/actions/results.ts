@@ -3,7 +3,6 @@ import { withUser } from "@/lib/db";
 import { requireUser } from "@/lib/auth/current-user";
 import { formObject, run, type ActionResult } from "@/server/action";
 import { RESULT_STATUSES } from "@/server/queries/results";
-import { STEP_STATUSES } from "@/lib/domain";
 
 const uuid = z.string().uuid();
 const opt = (max = 3000) => z.string().max(max, "Te lang").nullable().optional();
@@ -216,49 +215,5 @@ export async function setMeasurableOwners(goalId: string, names: string[]): Prom
       { q: `update quarter_results set owner_name = $2 where goal_id = $1 and owner_name is null and $2::text is not null`, params: [goalId, list[0] ?? null] },
     ]));
     return { ok: true, message: "Eigenaren bijgewerkt" };
-  });
-}
-
-const stepSchema = z.object({
-  id: uuid.optional(),
-  goal_id: uuid,
-  title: z.string({ message: "Naam is verplicht" }).trim().min(3, "Geef het tussenresultaat een naam (minimaal 3 tekens)").max(200),
-  owner_name: opt(120),
-  year: z.coerce.number().int().min(2024).max(2040),
-  quarter: z.coerce.number().int().min(1).max(4).nullable().optional(),  // leeg = nog niet gepland
-  status: z.enum(STEP_STATUSES).optional(),
-  note: opt(2000),
-});
-
-/** Operationeel tussenresultaat toevoegen of wijzigen (optioneel onder een meetbaar resultaat; niet verder onder te verdelen). */
-export async function saveStep(_: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  return run(async () => {
-    const user = await requireUser();
-    const d = stepSchema.parse(formObject(fd));
-    const q = d.quarter ?? null;
-    const vals = [d.title, d.owner_name || null, d.year, q, d.status ?? "Niet gestart", d.note || null];
-    await withUser(user.id, (db) => d.id
-      ? db.query(`update goal_steps set title = $2, owner_name = $3, year = $4, quarter = $5, status = $6, note = $7, updated_at = now() where id = $1 and goal_id = $8`, [d.id, ...vals, d.goal_id])
-      : db.query(`insert into goal_steps(goal_id, title, owner_name, year, quarter, status, note, sort_order)
-                  values ($1, $2, $3, $4, $5, $6, $7, (select coalesce(max(sort_order), 0) + 1 from goal_steps where goal_id = $1))`, [d.goal_id, ...vals]));
-    return { ok: true, message: d.id ? "Tussenresultaat bijgewerkt" : "Tussenresultaat toegevoegd" };
-  });
-}
-
-/** Alleen de status van een tussenresultaat wijzigen. */
-export async function updateStepStatus(id: string, status: string): Promise<ActionResult> {
-  return run(async () => {
-    const user = await requireUser();
-    await withUser(user.id, (db) => db.query(`update goal_steps set status = $2, updated_at = now() where id = $1`, [uuid.parse(id), z.enum(STEP_STATUSES).parse(status)]));
-    return { ok: true, message: `Status: ${status}` };
-  });
-}
-
-/** Tussenresultaat verwijderen uit de weergave (gearchiveerd; blijft herleidbaar in de database). */
-export async function archiveStep(id: string): Promise<ActionResult> {
-  return run(async () => {
-    const user = await requireUser();
-    await withUser(user.id, (db) => db.query(`update goal_steps set archived_at = now(), updated_at = now() where id = $1`, [uuid.parse(id)]));
-    return { ok: true, message: "Tussenresultaat verwijderd" };
   });
 }

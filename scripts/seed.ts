@@ -24,6 +24,7 @@ import {
   THEME_GOALS,
   THEME_MERGE,
 } from "../db/seed/data";
+import { RESTRUCTURE_2027 } from "../db/seed/herstructurering-2027";
 
 loadEnv();
 
@@ -278,6 +279,73 @@ async function main() {
         for (const o of objs) await client.query(`update objectives set code = $2 where id = $1`, [o.id, `${t.code}.${String.fromCharCode(65 + (o.arch ? z-- : a++))}`]);
       }
       await client.query(`insert into settings(key, value, description) values ('seed.teamdoelen_v2', 'true', 'Teamresultaten samengevoegd onder doelstellingen per thema')`);
+    }
+    // Eenmalig (akkoord 1-12-2026): herstructurering meetbare resultaten 2027. Eerst een back-up in schema `backup`,
+    // daarna splitsen/aanscherpen/samenvoegen. Niets wordt gewist: vervangen resultaten worden gearchiveerd.
+    const restructured = await client.query(`select 1 from settings where key = 'seed.herstructurering_2027'`);
+    if (!restructured.rows[0]) {
+      await client.query(`create schema if not exists backup`);
+      for (const t of ["goals", "goal_refs", "goal_topics", "member_goals", "quarter_results", "goal_steps"]) {
+        await client.query(`create table if not exists backup.${t}_20261201 as table public.${t}`);
+      }
+      for (const r of ["anon", "authenticated", "app_user"]) {
+        const has = await client.query(`select 1 from pg_roles where rolname = $1`, [r]);
+        if (has.rows[0]) await client.query(`revoke all on schema backup from ${r}`);
+      }
+      type G = { id: string; number: string; title: string; kind: string; pillar_id: string | null; team_id: string | null; topic_id: string | null; objective_id: string | null };
+      const active = (await client.query<G>(`select id, number, title, kind, pillar_id, team_id, topic_id, objective_id from goals where archived_at is null`)).rows;
+      const byTitle = new Map(active.map((g) => [g.title.trim().toLowerCase(), g]));
+      const find = (t: string) => byTitle.get(t.trim().toLowerCase());
+      const missing = new Set<string>();
+      for (const it of RESTRUCTURE_2027) for (const t of it.sources) if (!find(t)) missing.add(t);
+      if (missing.size) console.warn(`Herstructurering: ${missing.size} bron(nen) niet gevonden op titel, die groep(en) worden overgeslagen:\n  ${[...missing].join("\n  ")}`);
+      const pillarId = async (part: string) => part.startsWith("P") ? (await client.query(`select id from pillars where number = $1`, [Number(part.slice(1))])).rows[0]?.id ?? null : null;
+      const objectiveId = async (code: string) => (await client.query(`select id from objectives where code = $1 and archived_at is null`, [code])).rows[0]?.id ?? null;
+      const copyLinks = async (from: string, to: string) => {
+        await client.query(`insert into goal_refs(goal_id, ref_id) select $2, ref_id from goal_refs where goal_id = $1 on conflict do nothing`, [from, to]);
+        await client.query(`insert into goal_topics(goal_id, topic_id) select $2, topic_id from goal_topics where goal_id = $1 on conflict do nothing`, [from, to]);
+        await client.query(`insert into member_goals(member_id, goal_id, can, wants, note) select member_id, $2, can, wants, note from member_goals where goal_id = $1 on conflict do nothing`, [from, to]);
+      };
+      const created = new Map<string, string>(); // nieuwe titel → id
+      let kept = 0, added = 0, archived = 0;
+      for (const it of RESTRUCTURE_2027) {
+        if (it.action === "archive") continue;
+        const srcs = it.sources.map(find);
+        if (srcs.some((g) => !g)) continue;
+        const src = srcs[0] as G | undefined;
+        const obj = (await objectiveId(it.objective)) ?? src?.objective_id ?? null;
+        const pil = await pillarId(it.part); // teambreed: geen pijler
+        if (it.action === "keep" && src) {
+          await client.query(
+            `update goals set title = $2, measure = $3, target = null, objective_id = $4, pillar_id = $5, status = 'Concept', updated_at = now(),
+                    source_note = concat_ws(E'\n', nullif(source_note, ''), $6::text) where id = $1`,
+            [src.id, it.title, it.measure, obj, pil, `Herstructurering 2027: aangescherpt (was ‘${src.title}’). ${it.note}`]);
+          created.set(it.title, src.id); kept++;
+        } else {
+          const from = srcs.length ? `afgesplitst van ${srcs.map((g) => `${g!.number} ‘${g!.title}’`).join(" en ")}` : "nieuw resultaat";
+          const kind = it.part === "Team" ? "Team & ontwikkeling" : "Strategisch";
+          const r = await client.query(
+            `insert into goals(title, kind, pillar_id, objective_id, team_id, topic_id, measure, status, source_note)
+             values ($1, $2, $3, $4, $5, $6, $7, 'Concept', $8) returning id`,
+            [it.title, kind, pil, obj, src?.team_id ?? null, src?.topic_id ?? null, it.measure, `Herstructurering 2027: ${from}. ${it.note}`]);
+          for (const g of srcs) await copyLinks(g!.id, r.rows[0].id);
+          created.set(it.title, r.rows[0].id); added++;
+        }
+      }
+      for (const it of RESTRUCTURE_2027) {
+        if (it.action !== "archive") continue;
+        const g = find(it.sources[0]); const into = created.get(it.into);
+        if (!g || !into) continue;
+        await copyLinks(g.id, into);
+        await client.query(`update quarter_results set goal_id = $2 where goal_id = $1`, [g.id, into]);
+        await client.query(`update goal_steps set goal_id = $2 where goal_id = $1`, [g.id, into]);
+        await client.query(`update goals set source_note = concat_ws(E'\n', nullif(source_note, ''), $2::text), updated_at = now() where id = $1`, [into, `Samengevoegd met ${g.number} ‘${g.title}’.`]);
+        await client.query(`update goals set archived_at = now(), updated_at = now(), source_note = concat_ws(E'\n', nullif(source_note, ''), $2::text) where id = $1`,
+          [g.id, `Herstructurering 2027: samengevoegd in ‘${it.into}’.`]);
+        archived++;
+      }
+      console.log(`Herstructurering 2027: ${kept} aangescherpt, ${added} nieuw, ${archived} samengevoegd en gearchiveerd.`);
+      await client.query(`insert into settings(key, value, description) values ('seed.herstructurering_2027', 'true', 'Meetbare resultaten 2027 geherstructureerd (back-up in schema backup)')`);
     }
     // Capaciteitsperiodes 2027–2030
     for (let y = 2027; y <= 2030; y++) {
