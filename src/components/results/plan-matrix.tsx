@@ -11,7 +11,6 @@ import { useToast } from "@/components/ui/toast";
 import { refreshData } from "@/lib/refresh";
 import { cn } from "@/components/ui/cn";
 import { PrintButton } from "@/components/common/print-button";
-import { ExportHtmlButton } from "./export-html-button";
 import { ResultCard } from "./result-card";
 import { AddResult } from "./quarter-grid";
 import { QuarterDrop } from "./dnd";
@@ -88,7 +87,6 @@ export function PlanMatrix({ results, moves, ctx, init }: { results: ResultRow[]
         <span className="ml-auto flex items-center gap-2">
           {!present && <Button size="sm" variant="ghost" onClick={async () => { const r = await addPlanYear(Math.max(...ctx.years) + 1); toast(r.ok ? "ok" : "error", r.ok ? r.message ?? "" : r.error); if (r.ok) refreshData(); }}>Jaarplan {Math.max(...ctx.years) + 1} aanmaken</Button>}
           <PrintButton />
-          {!present && <ExportHtmlButton year={year} />}
           <Button size="sm" onClick={togglePresent}>{present ? <><Minimize2 className="h-4 w-4" aria-hidden />Sluiten</> : <><Maximize2 className="h-4 w-4" aria-hidden />Presenteren</>}</Button>
         </span>
       </div>

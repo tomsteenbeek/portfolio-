@@ -2,6 +2,7 @@
 import { Search, UserRound, X } from "lucide-react";
 import { GetForm } from "@/components/common/get-form";
 import { DEFAULT_DEMO_EMAIL, setDemoUser, type CurrentUser } from "@/lib/auth/current-user";
+import { ExportSiteButton } from "./export-site-button";
 
 export function Topbar({ user }: { user: CurrentUser }) {
   const asParticipant = user.email !== DEFAULT_DEMO_EMAIL;
@@ -13,8 +14,9 @@ export function Topbar({ user }: { user: CurrentUser }) {
         <input id="global-search" name="q" type="search" placeholder="Zoeken…"
           className="h-9 w-full rounded-md border border-line bg-surface-muted pl-8 pr-3 text-sm placeholder:text-subtle focus:bg-surface focus:border-primary" />
       </GetForm>
+      <ExportSiteButton />
       {asParticipant && (
-        <div className="ml-auto flex items-center gap-2 rounded-md bg-warn-bg px-3 py-1.5 text-[13px] text-warn">
+        <div className="flex items-center gap-2 rounded-md bg-warn-bg px-3 py-1.5 text-[13px] text-warn">
           <UserRound className="h-4 w-4" aria-hidden />
           Je werkt als <strong>{user.displayName.replace(" (fictief)", "")}</strong>
           <button type="button" className="ml-1 inline-flex items-center gap-1 underline" onClick={() => { setDemoUser(null); window.location.reload(); }}>
